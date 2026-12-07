@@ -35,10 +35,10 @@ class Tests(unittest.TestCase):
         with self.assertRaises(f.FactoryError): f.dispatch(event(sender={'login':'bob'}),'alice/my-factory','alice','issue')
     def test_public_factory(self):
         e=event();e['repository']['private']=False
-        with self.assertRaises(f.FactoryError): f.context(e,'alice/my-factory','alice')
+        with self.assertRaises(f.FactoryError): f.validate_factory(e['repository'],'alice/my-factory','alice')
     def test_org_factory(self):
         e=event();e['repository']['owner']['type']='Organization'
-        with self.assertRaises(f.FactoryError): f.context(e,'alice/my-factory','alice')
+        with self.assertRaises(f.FactoryError): f.validate_factory(e['repository'],'alice/my-factory','alice')
     def test_no_label(self):
         with self.assertRaises(f.FactoryError): f.validate_issue(dict(event()['issue'],labels=[]),'alice',7)
     def test_missing_token(self):
@@ -107,7 +107,7 @@ class Tests(unittest.TestCase):
             self.assertEqual(f.main(),2)
             worker.assert_not_called()
     def test_trigger_actor_mismatch(self):
-        env={'FACTORY_ENABLED':'true','GITHUB_EVENT_NAME':'issues','GITHUB_RUN_ATTEMPT':'1','GITHUB_TRIGGERING_ACTOR':'bob','GITHUB_REPOSITORY_OWNER':'alice'}
+        env={'FACTORY_ENABLED':'true','GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_REF':'refs/heads/main','GITHUB_RUN_ATTEMPT':'1','GITHUB_TRIGGERING_ACTOR':'bob','GITHUB_REPOSITORY_OWNER':'alice'}
         with patch.dict(f.os.environ,env,clear=True),patch.object(f,'run') as worker:
             self.assertEqual(f.main(),2)
             worker.assert_not_called()

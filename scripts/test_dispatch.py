@@ -88,3 +88,52 @@ class DispatchTests(unittest.TestCase):
         self.assertNotIn('secrets.APP_FACTORY_REPO_CREATOR',prepare)
         self.assertIn('FACTORY_CONTROL_ISOLATED',create)
         self.assertIn('secrets.APP_FACTORY_REPO_CREATOR',create)
+
+    def test_prepare_then_create_end_to_end_mock(self):
+        e=fixture()
+        comments=[]; created=[]; calls=[]
+        dest={'id':990,'full_name':'alice/sample-app','private':True}
+        def api(token,method,path,payload=None):
+            calls.append((token,method,path))
+            if path=='/repos/alice/my-factory':
+                return 200,e['repository']
+            if path=='/repos/alice/my-factory/issues/7':
+                return 200,copy.deepcopy(e['issue'])
+            if path.endswith('/comments?per_page=100'):
+                return 200,comments.copy()
+            if path.endswith('/comments'):
+                comments.append({'user':{'login':'github-actions[bot]'},'body':payload['body']})
+                return 201,{}
+            if path=='/user':
+                return 200,{'login':'alice'}
+            if path=='/repos/alice/sample-app':
+                return (200,dest) if created else (404,None)
+            if path=='/user/repos':
+                self.assertEqual(token,'creator')
+                created.append(payload)
+                return 201,dest
+            raise AssertionError(path)
+        with patch.object(f,'api',side_effect=api):
+            result=self.invoke(e)
+            self.assertFalse(created)
+            self.assertEqual([c[1] for c in calls],['GET','GET'])
+            e['inputs'].update(mode='create',digest=result['digest'])
+            self.assertEqual(self.invoke(e,enabled=True,isolated=True,creator_token='creator')['visibility'],'private')
+            self.assertEqual(len(created),1)
+            self.assertIn(f.RESULT,comments[-1]['body'])
+            with self.assertRaisesRegex(f.FactoryError,'Prior approval'):
+                self.invoke(e,enabled=True,isolated=True,creator_token='creator')
+            self.assertEqual(len(created),1)
+
+    def test_result_comment_readback_failure(self):
+        e=fixture('create')
+        # Successful repository creation and result POST are not sufficient if
+        # the final result comment cannot be confirmed. No automatic retry.
+        dest={'id':123,'full_name':'alice/sample-app','private':True}
+        lock=f.LOCK+e['inputs']['digest']+' -->'
+        comments=[{'user':{'login':'github-actions[bot]'},'body':lock}]
+        replies=[(200,e['repository']),(200,e['issue']),(200,e['issue']),(200,{'login':'alice'}),(200,[]),(404,None),(201,{}),(200,comments),(200,e['issue']),(200,e['repository']),(200,e['issue']),(201,dest),(200,dest),(201,{}),(200,comments)]
+        with patch.object(f,'api',side_effect=replies) as api:
+            with self.assertRaisesRegex(f.FactoryError,'result readback failed'):
+                self.invoke(e,enabled=True,isolated=True,creator_token='creator')
+            self.assertEqual(sum(x.args[1:3]==('POST','/user/repos') for x in api.call_args_list),1)

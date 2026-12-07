@@ -48,3 +48,6 @@ P4: App Factory本体・AF-Windowsとの共通化は個別レビュー。AI別�
 - GitHub label permission: https://docs.github.com/en/rest/issues/labels
 - Workflow dispatch permission: https://docs.github.com/en/rest/actions/workflows
 - Environment/plan constraints: https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments
+
+## v0.2実装候補の追記
+本PRに共通ガイドと権限境界、prepare/createの実装候補を追加。旧label triggerは除去。FACTORY_CONTROL_ISOLATEDは本人による確認の記録であり、技術的権限判定ではない。準備ジョブはGETのみ、作成用PATはcreateの実行ステップのみ。実地検収・main統合は未実施。

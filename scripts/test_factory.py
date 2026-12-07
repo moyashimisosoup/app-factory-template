@@ -10,7 +10,7 @@ def body(**kw):
     return f.MARKER+'\n~~~json\n'+json.dumps(d)+'\n~~~'
 
 def event(owner='alice', **kw):
-    e=dict(action='labeled',label={'name':f.LABEL},sender={'login':owner},repository={'full_name':owner+'/my-factory','private':True,'owner':{'login':owner,'type':'User'}},issue={'number':7,'state':'open','user':{'login':owner},'body':body(),'labels':[{'name':f.LABEL}]})
+    e=dict(action='labeled',label={'name':f.LABEL},sender={'login':owner},repository={'full_name':owner+'/my-factory','private':True,'default_branch':'main','owner':{'login':owner,'type':'User'}},issue={'number':7,'id':700,'title':'Sample','state':'open','user':{'login':owner},'body':body(),'labels':[{'name':f.LABEL}]})
     e.update(kw)
     return e
 
@@ -25,14 +25,14 @@ class Tests(unittest.TestCase):
     def test_multiple(self):
         with self.assertRaises(f.FactoryError): f.parse(body()+body())
     def test_two_owners(self):
-        for owner in ['alice','bob']: self.assertEqual(f.context(event(owner),owner+'/my-factory',owner)[0],owner)
+        for owner in ['alice','bob']: self.assertEqual(f.validate_factory(event(owner)['repository'],owner+'/my-factory',owner),owner)
     def test_other_actor(self):
-        with self.assertRaises(f.FactoryError): f.context(event(),'alice/my-factory','bob')
+        with self.assertRaises(f.FactoryError): f.validate_factory(event()['repository'],'alice/my-factory','bob')
     def test_wrong_author(self):
         e=event();e['issue']['user']['login']='bob'
-        with self.assertRaises(f.FactoryError): f.context(e,'alice/my-factory','alice')
+        with self.assertRaises(f.FactoryError): f.validate_issue(e['issue'],'alice',7)
     def test_wrong_sender(self):
-        with self.assertRaises(f.FactoryError): f.context(event(sender={'login':'bob'}),'alice/my-factory','alice')
+        with self.assertRaises(f.FactoryError): f.dispatch(event(sender={'login':'bob'}),'alice/my-factory','alice','issue')
     def test_public_factory(self):
         e=event();e['repository']['private']=False
         with self.assertRaises(f.FactoryError): f.context(e,'alice/my-factory','alice')
@@ -40,13 +40,13 @@ class Tests(unittest.TestCase):
         e=event();e['repository']['owner']['type']='Organization'
         with self.assertRaises(f.FactoryError): f.context(e,'alice/my-factory','alice')
     def test_no_label(self):
-        with self.assertRaises(f.FactoryError): f.context(event(label={'name':'other'}),'alice/my-factory','alice')
+        with self.assertRaises(f.FactoryError): f.validate_issue(dict(event()['issue'],labels=[]),'alice',7)
     def test_missing_token(self):
         with patch.object(f,'api') as a:
             with self.assertRaises(f.FactoryError): self.invoke(event(),creator='')
             a.assert_not_called()
     def invoke(self,e,creator='creator',allow_public=False):
-        return f.run(e,e['repository']['full_name'],e['sender']['login'],'issue',creator,allow_public=allow_public)
+        return f.create_from_snapshot(e['repository']['full_name'],e['repository']['owner']['login'],7,e['issue'],'issue',creator,allow_public=allow_public)
     def test_wrong_token(self):
         e=event()
         with patch.object(f,'api',side_effect=[(200,e['issue']),(200,{'login':'bob'})]) as a:
@@ -103,7 +103,7 @@ class Tests(unittest.TestCase):
             with self.assertRaisesRegex(f.FactoryError,'Prior approval'): self.invoke(e)
             self.assertEqual(a.call_count,3)
     def test_rerun_never_calls_worker(self):
-        with patch.dict(f.os.environ,{'FACTORY_ENABLED':'true','GITHUB_EVENT_NAME':'issues','GITHUB_RUN_ATTEMPT':'2'},clear=True),patch.object(f,'run') as worker:
+        with patch.dict(f.os.environ,{'FACTORY_ENABLED':'true','GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_REF':'refs/heads/main','GITHUB_RUN_ATTEMPT':'2'},clear=True),patch.object(f,'dispatch') as worker:
             self.assertEqual(f.main(),2)
             worker.assert_not_called()
     def test_trigger_actor_mismatch(self):

@@ -9,3 +9,6 @@
 承認取消は作成API呼出し直前まで再確認するが、呼出し開始後の取消は作成を取り消せない。自動削除はしない。
 
 Actionsの Re-run jobs はRepo作成用Workflowでは拒否される。初期診断はmainを選んで新規Run workflowを実行する。Public作成を通常使わない場合、FACTORY_ALLOW_PUBLICを設定しない。作成API呼出し後に取消・通信断が起きても自動削除しない。
+
+## v0.2の追加手順
+prepareは読取り専用。digest不一致時はIssueを確認し、新しいprepareを実行する。createのロック/結果が残る場合は実在と可視性を先に確認し、記録を削除しない。ラベルのみでは生成しない。AI接続の権限が不明または広すぎる場合はFACTORY_ENABLEDとFACTORY_CONTROL_ISOLATEDを停止し、実行中のジョブとPATを別途確認する。本人以外の書込みを許す状態で再有効化しない。

@@ -50,20 +50,27 @@ def parse(body):
         require(isinstance(val,str) and 1 <= len(val.strip()) <= limit and not any(ord(c)<32 or ord(c)==127 for c in val), 'Invalid name or description.')
     return d
 
-def context(event, repository, actor):
-    repo = event.get('repository', {})
+def validate_factory(repo, repository, actor):
+    require(isinstance(repo,dict), 'Invalid factory metadata.')
     owner = repo.get('owner', {})
     login = owner.get('login', '')
     require(owner.get('type') == 'User' and repo.get('private') is True, 'Only private personal factories are supported.')
     require(isinstance(login,str) and re.fullmatch(r'[A-Za-z0-9-]+',login), 'Invalid owner.')
     require(repo.get('full_name') == repository and repository.split('/')[0].lower() == login.lower(), 'Factory mismatch.')
-    issue = event.get('issue', {})
-    require(event.get('action') == 'labeled' and event.get('label',{}).get('name') == LABEL, 'Approval label event required.')
-    require(actor == login and event.get('sender',{}).get('login') == login and issue.get('user',{}).get('login') == login, 'Only the owner may file and approve.')
+    require(actor == login, 'Only the owner may dispatch.')
+    require(repo.get('default_branch') == 'main', 'Default branch must be main.')
+    return login
+
+def validate_issue(issue, owner, n):
+    require(isinstance(issue,dict) and issue.get('number') == n and type(issue.get('id')) is int and isinstance(issue.get('title'),str), 'Issue identity mismatch.')
+    require(issue.get('user',{}).get('login') == owner, 'Only the owner may file.')
     require(issue.get('state') == 'open' and 'pull_request' not in issue, 'Open issue required.')
-    n = issue.get('number')
-    require(type(n) is int and n > 0, 'Invalid issue number.')
-    return login, n, issue
+    require(any(x.get('name') == LABEL for x in issue.get('labels',[])), 'Preparation label required.')
+    return parse(issue.get('body'))
+
+def approval_digest(repository, n, snapshot):
+    # Include the full visible title/body; never emit untrusted issue text to workflow logs.
+    return hashlib.sha256(json.dumps(['dispatch-v2',repository,n,snapshot['id'],snapshot['title'],snapshot['body']],ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
 
 class NoRedirect(HTTPRedirectHandler):
     """Do not forward authentication on redirected API requests."""
@@ -87,11 +94,10 @@ def api(token, method, path, payload=None):
 
 def verify_live(token, path, snapshot, owner):
     status, live = api(token,'GET',path)
-    require(status == 200 and live.get('body') == snapshot.get('body') and live.get('user',{}).get('login') == owner and live.get('state') == 'open' and any(x.get('name') == LABEL for x in live.get('labels',[])), 'Issue changed or approval withdrawn.')
+    require(status == 200 and isinstance(live,dict) and all(live.get(k) == snapshot.get(k) for k in ('id','number','title','body')) and live.get('user',{}).get('login') == owner and live.get('state') == 'open' and 'pull_request' not in live and any(x.get('name') == LABEL for x in live.get('labels',[])), 'Issue changed or approval withdrawn.')
 
-def run(event, repository, actor, issue_token, creator_token, *, allow_public=False):
-    owner, n, snapshot = context(event,repository,actor)
-    data = parse(snapshot.get('body'))
+def create_from_snapshot(repository, owner, n, snapshot, issue_token, creator_token, *, allow_public=False):
+    data = validate_issue(snapshot,owner,n)
     require(data['visibility'] == 'private' or allow_public is True, 'Public creation is disabled. Owner must explicitly enable it.')
     require(data['repo_name'].lower() != repository.split('/')[1].lower(), 'Cannot create factory itself.')
     require(bool(issue_token) and bool(creator_token), 'Required credential missing.')
@@ -99,7 +105,7 @@ def run(event, repository, actor, issue_token, creator_token, *, allow_public=Fa
     verify_live(issue_token,p,snapshot,owner)
     status, me = api(creator_token,'GET','/user')
     require(status == 200 and me.get('login','').lower() == owner.lower(), 'Creator token belongs to another account.')
-    digest = hashlib.sha256(json.dumps([repository,n,data],sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+    digest = approval_digest(repository,n,snapshot)
     lock = LOCK+digest+' -->'
     cp = p+'/comments?per_page=100'
     status, comments = api(issue_token,'GET',cp)
@@ -115,7 +121,8 @@ def run(event, repository, actor, issue_token, creator_token, *, allow_public=Fa
     require(status == 200 and isinstance(comments,list) and len(comments)<100 and [c.get('body','').split('\n')[0] for c in comments if c.get('user',{}).get('login')=='github-actions[bot]' and LOCK in (c.get('body') or '')] == [lock], 'Approval record readback failed.')
     verify_live(issue_token,p,snapshot,owner)
     status, live_factory = api(issue_token, 'GET', f'/repos/{repository}')
-    require(status == 200 and isinstance(live_factory, dict) and live_factory.get('private') is True and live_factory.get('full_name') == repository and live_factory.get('owner', {}).get('login') == owner and live_factory.get('owner', {}).get('type') == 'User', 'Factory is no longer a private personal repository.')
+    require(status == 200, 'Factory metadata unavailable.')
+    validate_factory(live_factory,repository,owner)
     # Check approval once more after the factory readback, as close to POST as possible.
     verify_live(issue_token,p,snapshot,owner)
     private = data['visibility']=='private'
@@ -127,17 +134,55 @@ def run(event, repository, actor, issue_token, creator_token, *, allow_public=Fa
     require(status == 200 and matches(confirmed) and confirmed['id']==created['id'], 'Destination readback not confirmed; inspect manually.')
     status, _ = api(issue_token,'POST',p+'/comments',{'body':RESULT+digest+' -->\nRepository created and read back. Visibility: '+data['visibility']+'. Initialize separately.'})
     require(status == 201, 'Creation confirmed but result record failed; inspect manually.')
+    status, comments = api(issue_token,'GET',cp)
+    require(status == 200 and isinstance(comments,list) and len(comments)<100 and any(c.get('user',{}).get('login')=='github-actions[bot]' and (c.get('body') or '').split('\n')[0] == RESULT+digest+' -->' for c in comments), 'Creation confirmed but result readback failed; inspect manually.')
     return data['visibility']
+
+def dispatch(event, repository, actor, issue_token, creator_token=None, *, enabled=False, isolated=False, allow_public=False):
+    owner = validate_factory(event.get('repository',{}),repository,actor)
+    require(event.get('sender',{}).get('login') == owner, 'Only the owner may dispatch.')
+    inputs = event.get('inputs',{})
+    mode = inputs.get('mode')
+    require(mode in ('prepare','create'), 'Invalid dispatch mode.')
+    raw_n = inputs.get('issue_number','')
+    require(isinstance(raw_n,str) and re.fullmatch(r'[1-9][0-9]{0,9}',raw_n), 'Invalid issue number.')
+    n = int(raw_n)
+    if mode == 'create':
+        require(enabled is True and isolated is True, 'Factory disabled or owner-only control boundary not attested.')
+        require(inputs.get('confirm_create') == 'true', 'Explicit create confirmation required.')
+        require(isinstance(inputs.get('digest'),str) and re.fullmatch(r'[a-f0-9]{64}',inputs['digest']), 'Review digest required.')
+    status, live_factory = api(issue_token,'GET',f'/repos/{repository}')
+    require(status == 200, 'Factory metadata unavailable.')
+    validate_factory(live_factory,repository,actor)
+    status, snapshot = api(issue_token,'GET',f'/repos/{repository}/issues/{n}')
+    require(status == 200, 'Issue not available.')
+    data = validate_issue(snapshot,owner,n)
+    require(data['repo_name'].lower() != repository.split('/')[1].lower(), 'Cannot create factory itself.')
+    require(data['visibility'] == 'private' or allow_public is True, 'Public creation is disabled.')
+    digest = approval_digest(repository,n,snapshot)
+    if mode == 'prepare':
+        # Only GET requests and validated fields. No creator credential needed.
+        return {'mode':'prepare','issue_number':n,'repo_name':data['repo_name'],'visibility':data['visibility'],'digest':digest}
+    require(inputs.get('repo_name') == data['repo_name'] and inputs.get('visibility') == data['visibility'] and inputs['digest'] == digest, 'Approval inputs do not match the current issue.')
+    return {'mode':'create','visibility':create_from_snapshot(repository,owner,n,snapshot,issue_token,creator_token,allow_public=allow_public)}
 
 def main():
     try:
-        require(os.environ.get('FACTORY_ENABLED') == 'true','Factory not enabled.')
-        require(os.environ.get('GITHUB_EVENT_NAME') == 'issues','Issue event required.')
+        require(os.environ.get('GITHUB_EVENT_NAME') == 'workflow_dispatch','Manual dispatch required; legacy label events cannot create.')
+        require(os.environ.get('GITHUB_REF') == 'refs/heads/main','Run from main only.')
         require(os.environ.get('GITHUB_RUN_ATTEMPT') == '1','Reruns cannot create repositories.')
-        require(os.environ.get('GITHUB_TRIGGERING_ACTOR') == os.environ.get('GITHUB_REPOSITORY_OWNER'), 'Only the original owner may trigger creation.')
+        require(os.environ.get('GITHUB_TRIGGERING_ACTOR') == os.environ.get('GITHUB_REPOSITORY_OWNER'), 'Only the original owner may trigger.')
         event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
-        visibility=run(event,os.environ['GITHUB_REPOSITORY'],os.environ['GITHUB_ACTOR'],os.environ.get('APP_FACTORY_ISSUE_TOKEN',''),os.environ.get('APP_FACTORY_REPO_CREATOR',''),allow_public=os.environ.get('FACTORY_ALLOW_PUBLIC') == 'true')
-        print('Confirmed repository creation. Visibility: '+visibility)
+        result=dispatch(event,os.environ['GITHUB_REPOSITORY'],os.environ['GITHUB_ACTOR'],os.environ.get('APP_FACTORY_ISSUE_TOKEN',''),os.environ.get('APP_FACTORY_REPO_CREATOR',''),enabled=os.environ.get('FACTORY_ENABLED')=='true',isolated=os.environ.get('FACTORY_CONTROL_ISOLATED')=='true',allow_public=os.environ.get('FACTORY_ALLOW_PUBLIC')=='true')
+        print(json.dumps(result,ensure_ascii=True))
+        if result['mode']=='prepare':
+            summary=os.environ.get('GITHUB_STEP_SUMMARY')
+            if summary:
+                with open(summary,'a',encoding='utf-8') as out:
+                    out.write('## Reviewed request (read-only)\n\n')
+                    for key in ('issue_number','repo_name','visibility','digest'):
+                        out.write('- '+key+': `'+str(result[key])+'`\n')
+                    out.write('\nReview the actual issue in GitHub. Copy these fields into a NEW create run only after owner approval.\n')
         return 0
     except FactoryError as e:
         print('App Factory: '+str(e),file=sys.stderr)

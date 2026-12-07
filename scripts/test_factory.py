@@ -45,8 +45,8 @@ class Tests(unittest.TestCase):
         with patch.object(f,'api') as a:
             with self.assertRaises(f.FactoryError): self.invoke(event(),creator='')
             a.assert_not_called()
-    def invoke(self,e,creator='creator'):
-        return f.run(e,e['repository']['full_name'],e['sender']['login'],'issue',creator)
+    def invoke(self,e,creator='creator',allow_public=False):
+        return f.run(e,e['repository']['full_name'],e['sender']['login'],'issue',creator,allow_public=allow_public)
     def test_wrong_token(self):
         e=event()
         with patch.object(f,'api',side_effect=[(200,e['issue']),(200,{'login':'bob'})]) as a:
@@ -87,11 +87,32 @@ class Tests(unittest.TestCase):
             raise AssertionError(path)
         with patch.object(f,'api',side_effect=api):
             if fail_at:
-                with self.assertRaises(f.FactoryError): self.invoke(e)
-            else: self.assertEqual(self.invoke(e),'public' if public else 'private')
+                with self.assertRaises(f.FactoryError): self.invoke(e,allow_public=public)
+            else: self.assertEqual(self.invoke(e,allow_public=public),'public' if public else 'private')
         self.assertEqual(len(posts),0 if fail_at in ('lock','withdraw','factory-public') else 1)
         if posts: self.assertIs(posts[0]['private'],not public)
         if not fail_at: self.assertIn(f.RESULT,comments[-1]['body'])
+    def test_public_disabled_before_api(self):
+        e=event();e['issue']['body']=body(visibility='public',public_repo_ack=True)
+        with patch.object(f,'api') as a:
+            with self.assertRaisesRegex(f.FactoryError,'Public creation is disabled'): self.invoke(e)
+            a.assert_not_called()
+    def test_result_record_also_blocks_replay(self):
+        e=event()
+        with patch.object(f,'api',side_effect=[(200,e['issue']),(200,{'login':'alice'}),(200,[{'user':{'login':'github-actions[bot]'},'body':f.RESULT+'old -->'}])]) as a:
+            with self.assertRaisesRegex(f.FactoryError,'Prior approval'): self.invoke(e)
+            self.assertEqual(a.call_count,3)
+    def test_rerun_never_calls_worker(self):
+        with patch.dict(f.os.environ,{'FACTORY_ENABLED':'true','GITHUB_EVENT_NAME':'issues','GITHUB_RUN_ATTEMPT':'2'},clear=True),patch.object(f,'run') as worker:
+            self.assertEqual(f.main(),2)
+            worker.assert_not_called()
+    def test_trigger_actor_mismatch(self):
+        env={'FACTORY_ENABLED':'true','GITHUB_EVENT_NAME':'issues','GITHUB_RUN_ATTEMPT':'1','GITHUB_TRIGGERING_ACTOR':'bob','GITHUB_REPOSITORY_OWNER':'alice'}
+        with patch.dict(f.os.environ,env,clear=True),patch.object(f,'run') as worker:
+            self.assertEqual(f.main(),2)
+            worker.assert_not_called()
+    def test_no_redirect(self):
+        self.assertIsNone(f.NoRedirect().redirect_request(None,None,302,'redirect',{},'https://example.com'))
     def test_create_private(self): self.simulate()
     def test_create_public(self): self.simulate(True)
     def test_lock_readback(self): self.simulate(fail_at='lock')

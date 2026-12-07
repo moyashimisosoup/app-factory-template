@@ -1,0 +1,36 @@
+name: App Factory setup check (read-only)
+on:
+  workflow_dispatch:
+    inputs:
+      check_creator:
+        description: Check the creator PAT identity (no repository creation)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  issues: read
+jobs:
+  diagnose:
+    if: >-
+      github.event.repository.private == true &&
+      github.event.repository.owner.type == 'User' &&
+      github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner &&
+      github.run_attempt == 1 &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check configuration without PAT
+        env:
+          APP_FACTORY_ISSUE_TOKEN: ${{ github.token }}
+        run: python3 scripts/setup_check.py
+      - name: Check creator identity without creating a repository
+        if: inputs.check_creator
+        env:
+          APP_FACTORY_ISSUE_TOKEN: ${{ github.token }}
+          APP_FACTORY_REPO_CREATOR: ${{ secrets.APP_FACTORY_REPO_CREATOR }}
+        run: python3 scripts/setup_check.py --check-creator

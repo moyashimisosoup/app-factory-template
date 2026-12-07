@@ -6,7 +6,7 @@ import re
 import sys
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from urllib.request import Request, HTTPRedirectHandler, build_opener
 
 LABEL = 'factory-approved'
 MARKER = '<!-- APP_FACTORY_REQUEST_V1 -->'
@@ -65,13 +65,18 @@ def context(event, repository, actor):
     require(type(n) is int and n > 0, 'Invalid issue number.')
     return login, n, issue
 
+class NoRedirect(HTTPRedirectHandler):
+    """Do not forward authentication on redirected API requests."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
 def api(token, method, path, payload=None):
     require(bool(token), 'Required credential missing.')
     req = Request('https://api.github.com'+path, method=method,
         headers={'Authorization':'Bearer '+token, 'Accept':'application/vnd.github+json', 'X-GitHub-Api-Version':'2026-03-10','User-Agent':'personal-app-factory','Content-Type':'application/json'},
         data=None if payload is None else json.dumps(payload).encode())
     try:
-        with urlopen(req, timeout=20) as res:
+        with build_opener(NoRedirect()).open(req, timeout=20) as res:
             return res.status, json.load(res)
     except HTTPError as e:
         if e.code == 404 and method == 'GET':
@@ -84,9 +89,10 @@ def verify_live(token, path, snapshot, owner):
     status, live = api(token,'GET',path)
     require(status == 200 and live.get('body') == snapshot.get('body') and live.get('user',{}).get('login') == owner and live.get('state') == 'open' and any(x.get('name') == LABEL for x in live.get('labels',[])), 'Issue changed or approval withdrawn.')
 
-def run(event, repository, actor, issue_token, creator_token):
+def run(event, repository, actor, issue_token, creator_token, *, allow_public=False):
     owner, n, snapshot = context(event,repository,actor)
     data = parse(snapshot.get('body'))
+    require(data['visibility'] == 'private' or allow_public is True, 'Public creation is disabled. Owner must explicitly enable it.')
     require(data['repo_name'].lower() != repository.split('/')[1].lower(), 'Cannot create factory itself.')
     require(bool(issue_token) and bool(creator_token), 'Required credential missing.')
     p = f'/repos/{repository}/issues/{n}'
@@ -99,7 +105,7 @@ def run(event, repository, actor, issue_token, creator_token):
     status, comments = api(issue_token,'GET',cp)
     require(status == 200 and isinstance(comments,list) and len(comments)<100, 'Cannot safely inspect prior approvals.')
     # A previous attempt, even if unsuccessful, blocks automatic replay. Manual verification is required.
-    require(not any(isinstance(c,dict) and c.get('user',{}).get('login') == 'github-actions[bot]' and LOCK in (c.get('body') or '') for c in comments), 'Prior approval attempt exists; inspect manually. No automatic replay.')
+    require(not any(isinstance(c,dict) and c.get('user',{}).get('login') == 'github-actions[bot]' and any(marker in (c.get('body') or '') for marker in (LOCK, RESULT)) for c in comments), 'Prior approval attempt exists; inspect manually. No automatic replay.')
     dest = f"/repos/{owner}/{data['repo_name']}"
     status, _ = api(creator_token,'GET',dest)
     require(status == 404, 'Destination already exists or is not safely available.')
@@ -110,6 +116,8 @@ def run(event, repository, actor, issue_token, creator_token):
     verify_live(issue_token,p,snapshot,owner)
     status, live_factory = api(issue_token, 'GET', f'/repos/{repository}')
     require(status == 200 and isinstance(live_factory, dict) and live_factory.get('private') is True and live_factory.get('full_name') == repository and live_factory.get('owner', {}).get('login') == owner and live_factory.get('owner', {}).get('type') == 'User', 'Factory is no longer a private personal repository.')
+    # Check approval once more after the factory readback, as close to POST as possible.
+    verify_live(issue_token,p,snapshot,owner)
     private = data['visibility']=='private'
     status, created = api(creator_token,'POST','/user/repos',{'name':data['repo_name'],'description':data['description'],'private':private,'auto_init':True,'has_issues':True,'has_wiki':False,'has_projects':False})
     def matches(obj):
@@ -125,8 +133,10 @@ def main():
     try:
         require(os.environ.get('FACTORY_ENABLED') == 'true','Factory not enabled.')
         require(os.environ.get('GITHUB_EVENT_NAME') == 'issues','Issue event required.')
+        require(os.environ.get('GITHUB_RUN_ATTEMPT') == '1','Reruns cannot create repositories.')
+        require(os.environ.get('GITHUB_TRIGGERING_ACTOR') == os.environ.get('GITHUB_REPOSITORY_OWNER'), 'Only the original owner may trigger creation.')
         event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
-        visibility=run(event,os.environ['GITHUB_REPOSITORY'],os.environ['GITHUB_ACTOR'],os.environ.get('APP_FACTORY_ISSUE_TOKEN',''),os.environ.get('APP_FACTORY_REPO_CREATOR',''))
+        visibility=run(event,os.environ['GITHUB_REPOSITORY'],os.environ['GITHUB_ACTOR'],os.environ.get('APP_FACTORY_ISSUE_TOKEN',''),os.environ.get('APP_FACTORY_REPO_CREATOR',''),allow_public=os.environ.get('FACTORY_ALLOW_PUBLIC') == 'true')
         print('Confirmed repository creation. Visibility: '+visibility)
         return 0
     except FactoryError as e:

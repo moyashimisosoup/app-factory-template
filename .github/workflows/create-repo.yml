@@ -1,0 +1,34 @@
+name: App Factory repository creation
+on:
+  issues:
+    types: [labeled]
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: factory-issue-${{ github.event.issue.number }}
+  cancel-in-progress: false
+jobs:
+  create:
+    if: >-
+      vars.FACTORY_ENABLED == 'true' &&
+      github.event.repository.private == true &&
+      github.event.repository.owner.type == 'User' &&
+      github.event.label.name == 'factory-approved' &&
+      github.actor == github.repository_owner &&
+      github.event.sender.login == github.repository_owner &&
+      github.event.issue.user.login == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Offline tests
+        run: python3 -m unittest discover -s scripts -p 'test_*.py' -v
+      - name: Validate and create
+        env:
+          FACTORY_ENABLED: ${{ vars.FACTORY_ENABLED }}
+          APP_FACTORY_ISSUE_TOKEN: ${{ github.token }}
+          APP_FACTORY_REPO_CREATOR: ${{ secrets.APP_FACTORY_REPO_CREATOR }}
+        run: python3 scripts/factory.py

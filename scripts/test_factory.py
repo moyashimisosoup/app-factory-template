@@ -108,7 +108,7 @@ class Tests(unittest.TestCase):
             worker.assert_not_called()
     def test_trigger_actor_mismatch(self):
         env={'FACTORY_ENABLED':'true','GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_REF':'refs/heads/main','GITHUB_RUN_ATTEMPT':'1','GITHUB_TRIGGERING_ACTOR':'bob','GITHUB_REPOSITORY_OWNER':'alice'}
-        with patch.dict(f.os.environ,env,clear=True),patch.object(f,'run') as worker:
+        with patch.dict(f.os.environ,env,clear=True),patch.object(f,'dispatch') as worker:
             self.assertEqual(f.main(),2)
             worker.assert_not_called()
     def test_no_redirect(self):

@@ -19,4 +19,26 @@
 実地検証記録：実施日、使用したコードのcommit SHA、匿名化した試験ケース、Actions結果、確認した可視性、残課題。試験Repo名やURLは公開文書に載せない。実地検証用Repoの削除は本人の別承認に従う。
 
 ## ライセンス
-MIT候補は権利者が既存ソース・依存物・第三者由来素材の権利を確認して採用を決める。承認までLICENSEを追加せず正式配布しない。
+MIT採用は所有者承認済み。[権利確認記録](LICENSE_REVIEW.md) と [LICENSE](../LICENSE) を参照。別アカウント検収と正式配布判定は独立。
+
+
+## 具体的な検証手順（本人操作・段階承認）
+
+Phase A: 試験用Factoryの作成承認を得る（別の個人アカウント、未使用の名称、Private、削除なし）。配布元mainのVERSION・LICENSE・HEAD・CIを確認する。Use this template → Create a new repository、Ownerは試験担当本人、Private、Include all branchesはOFF。作成後にFiles/Issues/Actionsを確認する。現段階では試験Repoをまだ作成しない。
+
+Phase B: 自分のFactoryでIssuesを有効化、factory-approvedラベルを作成。mainを選び offline readiness を手動起動。setup check (read-only) をcheck_creator OFFで実行し、diagnose成功を確認。skipは不合格。FACTORY_ENABLEDとFACTORY_ALLOW_PUBLICは未設定のまま。配布元へは設定しない。
+
+Phase C: 本人が期限付きfine-grained PATをGitHubで作成、Repository creation: write と必要なMetadata readを確認する。アクセス範囲は新規Repo読戻しとの両立を確認し、必要最小限とする。APP_FACTORY_REPO_CREATORを本人のPrivate Factoryに登録。setup checkをcheck_creator ONで実施。認証情報・値はAIへ送らない。認証診断成功だけではRepo作成権限は証明されない。権限不足時は原因を確認し無断拡張しない。
+
+Phase D: 本人が有効化と、別の試験対象PrivateアプリRepo生成を承認。未使用slugのIssueを本人が作り、未承認時に存在しないことを確認。FACTORY_ENABLED=trueを本人が設定し、本人がfactory-approvedラベルを付ける。Workflow成功、対象Repoの所有者・Private・作成結果コメント・READMEを照合。失敗時は再実行/再ラベルを避け、実Repoの有無を先に確認。
+
+Phase E: AI指示文を適用した申請・初期化・台帳登録の流れを確認。試験用Repoの削除やPublic生成は別承認。検収後はFACTORY_ENABLEDをfalseにするか変数を削除し、試験専用PATは本人が失効させる。正式配布判断まで実利用データを投入しない。
+
+## 記録用シート（試験者の非公開保管）
+- テスト日/JST、配布元のcommit、バージョン:
+- Phase A/B/C/D/E: 未実施 / 合格 / 不合格（skipは不合格）
+- GitHub Actions結果（試験者の非公開記録）:
+- 生成前の不存在、生成後の所有者/Private確認:
+- 残課題と次の1操作:
+- 正式配布承認: 未実施
+

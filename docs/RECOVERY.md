@@ -7,3 +7,5 @@
 5. 停止したい場合はFACTORY_ENABLEDをfalseにするか変数を削除。実行中のWorkflowは別途停止を検討。認証漏洩の疑いがあればGitHubで失効させる。
 
 承認取消は作成API呼出し直前まで再確認するが、呼出し開始後の取消は作成を取り消せない。自動削除はしない。
+
+Actionsの Re-run jobs はRepo作成用Workflowでは拒否される。初期診断はmainを選んで新規Run workflowを実行する。Public作成を通常使わない場合、FACTORY_ALLOW_PUBLICを設定しない。作成API呼出し後に取消・通信断が起きても自動削除しない。

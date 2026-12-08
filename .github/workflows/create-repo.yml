@@ -1,25 +1,77 @@
 name: App Factory repository creation
 on:
-  issues:
-    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Prepare (read-only) or create after owner review
+        type: choice
+        options: [prepare, create]
+        default: prepare
+      issue_number:
+        description: Issue number (digits only)
+        required: true
+        type: string
+      repo_name:
+        description: Reviewed repository name (create only)
+        required: false
+        type: string
+      visibility:
+        description: Reviewed visibility (create only)
+        type: choice
+        options: [private, public]
+        default: private
+      digest:
+        description: Review digest from prepare run (create only)
+        required: false
+        type: string
+      confirm_create:
+        description: I reviewed this exact request and authorize repository creation
+        type: boolean
+        default: false
 permissions:
   contents: read
-  issues: write
+  issues: read
 concurrency:
-  group: factory-issue-${{ github.event.issue.number }}
+  group: factory-dispatch
   cancel-in-progress: false
 jobs:
-  create:
+  prepare:
     if: >-
-      vars.FACTORY_ENABLED == 'true' &&
+      inputs.mode == 'prepare' &&
       github.event.repository.private == true &&
       github.event.repository.owner.type == 'User' &&
-      github.event.label.name == 'factory-approved' &&
       github.actor == github.repository_owner &&
       github.triggering_actor == github.repository_owner &&
-      github.run_attempt == 1 &&
       github.event.sender.login == github.repository_owner &&
-      github.event.issue.user.login == github.repository_owner
+      github.run_attempt == 1 &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read and fingerprint request
+        env:
+          FACTORY_ALLOW_PUBLIC: ${{ vars.FACTORY_ALLOW_PUBLIC }}
+          APP_FACTORY_ISSUE_TOKEN: ${{ github.token }}
+        run: python3 scripts/factory.py
+  create:
+    if: >-
+      inputs.mode == 'create' &&
+      inputs.confirm_create == true &&
+      vars.FACTORY_ENABLED == 'true' &&
+      vars.FACTORY_CONTROL_ISOLATED == 'true' &&
+      github.event.repository.private == true &&
+      github.event.repository.owner.type == 'User' &&
+      github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner &&
+      github.event.sender.login == github.repository_owner &&
+      github.run_attempt == 1 &&
+      github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      issues: write
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -28,9 +80,10 @@ jobs:
           persist-credentials: false
       - name: Offline tests
         run: python3 -m unittest discover -s scripts -p 'test_*.py' -v
-      - name: Validate and create
+      - name: Validate reviewed request and create
         env:
           FACTORY_ENABLED: ${{ vars.FACTORY_ENABLED }}
+          FACTORY_CONTROL_ISOLATED: ${{ vars.FACTORY_CONTROL_ISOLATED }}
           FACTORY_ALLOW_PUBLIC: ${{ vars.FACTORY_ALLOW_PUBLIC }}
           APP_FACTORY_ISSUE_TOKEN: ${{ github.token }}
           APP_FACTORY_REPO_CREATOR: ${{ secrets.APP_FACTORY_REPO_CREATOR }}

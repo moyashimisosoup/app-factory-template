@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "upstream_repository": "moyashimisosoup/app-factory",
+  "upstream_commit": "a29c0b968759c5e8faa9371e560d384cc0357ef0",
+  "files": {
+    "scripts/windows_dist.py": "abfb097fda4c6d99f031cb52712559dd3afd6eaa",
+    "scripts/windows_adoption_evidence.py": "c294f32d770b3689343a33a561319c970dbe0768",
+    "scripts/render_windows_profile.py": "1a2d50d14f11acf84dc5a4ed758b675730a1bc47",
+    "scripts/test_windows_dist.py": "3375f8055e730971d5b4b4488c38ebd7e0ce11ca",
+    "scripts/test_windows_adoption_evidence.py": "e73a53e8f5e184d9171e57f7b9fee8dc5b34f847",
+    "scripts/test_windows_profile.py": "9e7931b3c7a5fb9f06686633af18485887eb4c1a",
+    "templates/windows-distribution/app-dist.example.json": "67c2d685cbbab4c75c81ffef5caa7d27cb8d79c9",
+    "LICENSES/AF-WINDOWS-MIT.txt": "a4f21cf81f0fe1017abd580c0f0cbca0cbd11520"
+  }
+}

@@ -1,0 +1,29 @@
+name: AF-Windows planning kit offline verification
+on:
+  pull_request:
+    paths:
+      - 'kits/af-windows/**'
+      - '.github/workflows/windows-planning-kit.yml'
+      - 'docs/WINDOWS_DISTRIBUTION.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-planning-kit:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: kits/af-windows
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python verify_upstream.py
+      - run: python -m unittest discover -s scripts -p 'test_windows*.py' -v

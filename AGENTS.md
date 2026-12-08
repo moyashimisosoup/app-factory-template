@@ -10,4 +10,6 @@
 - セッション開始時はowner/Repo、実際に読めたルールの版/SHA、利用可能な操作、許可範囲を確認。権限不足・未検証は明記し、手動手順に退避。試すための無断書込みは禁止。
 - Repo作成・実在/可視性・初期ファイル・台帳登録・CI・公開・実機検収を区別。記録は本人が非公開台帳へ転記・読戻し。開発RepoではPR・CIを経て更新し、既存ファイルを無断上書きしない。公開・削除・マージは承認範囲に従う。
 - 失敗時は docs/RECOVERY.md。既存Repoや承認記録を消さない。同一Issueの自動再実行・再ラベルで再試行しない。引継ぎは docs/HANDOFF_TEMPLATE.md に従い、再開時にHEAD/PR/CIを照合する。
-- AI別の操作手順は docs/ai/START_HERE.md。自動更新・Session Deck同期・Windows共通基盤は現版の対象外。
+- AI別の操作手順は docs/ai/START_HERE.md。Factory自身の自動更新・Session Deck同期は現版の対象外。Windowsアプリの共有配布基盤は評価用として [docs/WINDOWS_DISTRIBUTION.md](docs/WINDOWS_DISTRIBUTION.md) を参照。
+
+- Windowsアプリの初期化で同梱AF-Windowsを固定版として参照。開発対象Repoでのみ個別承認に従い導入し、既存識別子・データ・更新形式を維持する。Factory本体の制御面の権限を拡張しない。外部ツールの条件、非管理者実機・署名・正式公開は別工程。

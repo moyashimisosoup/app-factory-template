@@ -1,0 +1,42 @@
+name: AF-Windows optional hosted installer evaluation
+on:
+  workflow_dispatch:
+    inputs:
+      tool_rights_reviewed:
+        description: I reviewed tool conditions and approve synthetic-only hosted evaluation
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    if: inputs.tool_rights_reviewed == true
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: kits/af-windows
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python verify_upstream.py
+      - name: Evaluate synthetic setup (preinstalled tool only)
+        shell: pwsh
+        run: ./scripts/verify_windows_fixture.ps1
+      - name: Build independent evaluation worker (no artifact upload)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          python -m pip install --disable-pip-version-check --only-binary=:all: pyinstaller==6.22.3
+          if ($LASTEXITCODE -ne 0) { throw 'PyInstaller setup failed' }
+          $out=Join-Path $env:RUNNER_TEMP 'af-frozen-worker'
+          python -m PyInstaller --noconfirm --clean --onefile --console --name af-update-worker --distpath "$out/dist" --workpath "$out/build" --specpath "$out" scripts/windows_update_worker.py
+          if ($LASTEXITCODE -ne 0) { throw 'Worker EXE build failed' }
+          "AF_FROZEN_WORKER=$out/dist/af-update-worker.exe" >> $env:GITHUB_ENV
+      - name: Evaluate installed launcher and worker lifecycle
+        run: python scripts/verify_windows_installed_worker.py

@@ -1,0 +1,47 @@
+name: AF-Windows source and offline lifecycle verification
+on:
+  pull_request:
+    paths:
+      - 'kits/af-windows/**'
+      - '.github/workflows/windows-planning-kit.yml'
+      - '.github/workflows/windows-installer-evaluation.yml'
+      - 'docs/WINDOWS_DISTRIBUTION.md'
+  push:
+    branches: [main]
+    paths:
+      - 'kits/af-windows/**'
+      - '.github/workflows/windows-planning-kit.yml'
+      - '.github/workflows/windows-installer-evaluation.yml'
+      - 'docs/WINDOWS_DISTRIBUTION.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-planning-kit:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: kits/af-windows
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python verify_upstream.py
+      - run: python -m unittest discover -s scripts -p 'test_windows*.py' -v
+      - name: Compiled fixture A/B rollback
+        if: runner.os == 'Windows'
+        run: python scripts/verify_windows_update_fixture.py
+      - name: Two independent fixture apps
+        if: runner.os == 'Windows'
+        run: python scripts/verify_windows_worker_fixture.py
+      - name: Ephemeral detached manifest signature negative checks
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/verify_windows_manifest_fixture.ps1

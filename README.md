@@ -55,3 +55,6 @@ Public作成には `FACTORY_ALLOW_PUBLIC=true` の設定、明示承認と `"vis
 本配布版の自作ソース・文書は [MIT License](LICENSE)（著作権が成立する範囲）で提供します。依存サービス・外部Action等は各自の条件に従います。既存の別Repoや利用者の新規アプリにMITを強制しません。ただし同梱コードを再配布する場合はMITの表示を保持してください。ライセンス公開と正式配布の受入判定は別です。[公開前チェックリスト](docs/RELEASE_CHECKLIST.md)を参照。
 
 旧版v0.1.2からの移行は [MIGRATION_V02.md](docs/MIGRATION_V02.md) を参照。旧ラベル自動作成は現版で廃止しました。
+
+## Windowsデスクトップアプリの標準配布基盤（評価）
+[Windows配布の導入手順](docs/WINDOWS_DISTRIBUTION.md) と [同梱AF-Windows](kits/af-windows/README.md) を参照。新規Windowsアプリの初回Setup・更新・復旧・データ保護付き削除・配布CIを標準タスクとする。自作共有ソースは上流固定commitの限定MIT部分のみ。外部ツール・実機・署名・配布は別承認。Web/PWAは対象外。

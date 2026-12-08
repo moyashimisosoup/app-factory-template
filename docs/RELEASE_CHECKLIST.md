@@ -14,3 +14,6 @@
 v0.1.1-previewではオフライン23件とCI成功。v0.1.2-preview候補では初期診断・Public追加設定・再実行拒否のテストを追加。PR候補6303939は36/36成功（[CI](https://github.com/moyashimisosoup/app-factory-template/actions/runs/47915469179)）。v0.1.2のmain c2fdc5eのCI #47935922533も36/36成功。v0.2の統合後CIと実地検証は別途確認する。配布元の作成成功と配布版の動作確認は別工程。別アカウントでの実際の作成Workflow、PAT権限、テンプレート複製、実利用者による検証は未確認。自動更新・Session Deck同期は対象外。
 
 - [ ] AI非依存化候補のCI・main統合を確認。Factory書込み隔離とMuse等の実地検証を行う。自己申告変数を権限の技術的証明としない。
+
+## 同梱Windows評価キット（該当時）
+- [ ] 上流commit・全blob・MIT通知を照合し、Windows/Ubuntu合成試験を確認。実アプリ・外部ツール・正式署名・配布は別ゲート。評価キットを製品インストーラー完成としない。

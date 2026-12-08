@@ -1,0 +1,40 @@
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const html = fs.readFileSync('site/guide/index.html','utf8');
+const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+new vm.Script(script);
+const beforeDOM = script.slice(0,script.indexOf("document.getElementById('okBtn').addEventListener"));
+const ctx = vm.createContext({});
+vm.runInContext(beforeDOM,ctx);
+const cases=[];
+for(const github of ['yes','no','unknown'])for(const desktop of ['yes','skip'])for(const factory of ['yes','skip'])for(const visibility of ['public','private']){
+  const a={github,desktop,factory,visibility,ai:'muse',theme:'サイコロ'};
+  const scenes=ctx.visibleScenes(a);
+  const ids=Array.from(scenes,s=>s.id);
+  assert.equal(ids.length,new Set(ids).size);
+  assert.equal(ids[0],'welcome');
+  assert.equal(ids.at(-1),'finish');
+  assert.equal(ids.includes('github-note'),github!=='yes');
+  assert.equal(ids.includes('s4b-pages'),visibility==='public');
+  assert.equal(ids.includes('s4b-private'),visibility==='private');
+  assert.equal(ids.includes('s5-desktop'),desktop==='yes');
+  assert.equal(ids.includes('s6-install'),desktop==='yes');
+  assert.equal(ids.includes('s7-pat2'),factory==='yes');
+  assert.equal(ids.includes('s8-first'),factory==='yes');
+  assert.ok(!scenes.some(s=>s.kind==='quiz'||s.praise||s.kind==='explain'));
+  for(const s of scenes){
+    const body=typeof s.text==='function'?s.text(a):s.text;
+    assert.ok(typeof body==='string'&&body.length>0,s.id);
+    if(s.prompt){const p=typeof s.prompt==='function'?s.prompt(a):s.prompt;assert.ok(p);}
+  }
+  cases.push(ids.length);
+}
+assert.equal(cases.length,24);
+const web=ctx.SCENES.find(s=>s.id==='s3a-web').prompt({theme:'サイコロ'});
+assert.ok(web.includes('【練習用リポジトリのURL】')&&web.includes('サイコロ')&&web.includes('mainには直接反映しない'));
+assert.ok(!web.includes('muse-practice'));
+assert.ok(ctx.SCENES.find(s=>s.id==='s7-pat2').text.includes('AIには渡しません'));
+assert.ok(ctx.SCENES.find(s=>s.id==='s4b-private').text.includes('公開設定の変更は不要'));
+assert.ok(ctx.SCENES.find(s=>s.id==='s5-desktop').text.includes('最初から入っているわけではありません'));
+console.log('Guide syntax and 24 branch combinations passed; scenes per route:',Math.min(...cases),'-',Math.max(...cases));

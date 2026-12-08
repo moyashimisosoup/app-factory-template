@@ -178,6 +178,13 @@
     .dialog.impact{animation:none}
   }
   @keyframes stampFade{from{opacity:0}to{opacity:1}}
+  .guide-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .guide-links a{display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:8px 14px;color:var(--teal-dark);background:var(--surface2);font-weight:700;text-decoration:none;font-size:14px}
+  .ok-btn[hidden]{display:none}
+  .msg{cursor:default;min-height:0}
+  .paw{font-size:15px;line-height:1}
+  .cat-fixed{z-index:10}
+  .wrap{padding-bottom:190px}
 </style>
 </head>
 <body>
@@ -186,14 +193,14 @@
   <div class="ph-inner">
     <h1 class="ph-title">🔰 AIでアプリを作ろう</h1>
     <div class="ph-top">
-      <div class="ph-pct"><span id="pctNum">0</span><small>% 完了</small></div>
-      <div class="ph-remain" id="remainTime">のこり — 分くらい</div>
+      <div class="ph-pct"><span id="pctNum">0</span><small>% 案内</small></div>
+      <div class="ph-remain" id="remainTime">案内</div>
     </div>
-    <div class="bar" role="progressbar" aria-label="全体の進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="barEl"><div class="bar-fill" id="barFill"></div></div>
+    <div class="bar" role="progressbar" aria-label="案内の位置" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="barEl"><div class="bar-fill" id="barFill"></div></div>
     <nav class="locbar" aria-label="現在地表示">
       <div class="loc" data-phase="0">準備</div>
       <div class="loc" data-phase="1">Webアプリを作る</div>
-      <div class="loc" data-phase="2">公開リンクを作る</div>
+      <div class="loc" data-phase="2">動作を確認</div>
       <div class="loc opt" data-phase="3">(任意)PCアプリにも挑戦</div>
       <div class="loc" data-phase="4">今後の使い方</div>
     </nav>
@@ -237,9 +244,9 @@
     <div class="under-row">
       <div style="display:flex;align-items:center;gap:4px;flex:1;min-width:0">
         <span class="paws-label">足あと</span>
-        <div class="paws" id="paws" aria-label="ねこの足あと（押すとその場面へ）"></div>
+        <div class="paws" id="paws" aria-label="ねこの足あと（押すとその案内へ）"></div>
       </div>
-      <button type="button" class="reset-link" id="resetBtn">進度を消して最初から</button>
+      <button type="button" class="reset-link" id="resetBtn">選択を消して最初から</button>
     </div>
   </section>
 
@@ -261,602 +268,118 @@
 
 <script>
 var STORE_KEY = 'af-guide-story-v2';
+var ROOT = 'https://github.com/moyashimisosoup/app-factory-template';
 var PAW_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="12" cy="15.8" rx="5.2" ry="4.4"/><ellipse cx="4.6" cy="10.8" rx="1.9" ry="2.7" transform="rotate(-20 4.6 10.8)"/><ellipse cx="8.2" cy="7.3" rx="2" ry="2.9" transform="rotate(-6 8.2 7.3)"/><ellipse cx="13" cy="6.8" rx="2" ry="2.9"/><ellipse cx="17.4" cy="8.4" rx="2" ry="2.8" transform="rotate(14 17.4 8.4)"/></svg>';
-var PHASE_NAMES = ['準備','Webアプリを作る','公開リンクを作る','(任意)PCアプリにも挑戦','今後の使い方'];
-var OS_LABEL = { windows:'Windowsパソコン', mac:'Mac', iphone:'iPhone / iPad', android:'Androidスマホ', unknown:'わからない' };
-var AI_LABEL = { muse:'Muse', claude:'Claude', chatgpt:'ChatGPT', copilot:'Copilot', undecided:'まだ決めていない' };
-function aiName(a){ return a.ai && a.ai !== 'undecided' ? AI_LABEL[a.ai] : '最初に相談したAI'; }
-
-/* kind: ok=読むだけ / choice=質問 / action=作業（達成→ほめ場面→意味） / explain=任意の詳しい説明（聞く・聞かずに進む） */
+var AI_LABEL = { muse:'Muse', claude:'Claude', chatgpt:'ChatGPT', copilot:'Copilot', undecided:'使いたいAI' };
+function aiName(a){ return AI_LABEL[a.ai] || '使いたいAI'; }
+function selectedRepo(){ return '【練習用リポジトリのURL】'; }
 var SCENES = [
-  { id:'welcome', phase:0, mins:1, place:'はじめに',
-    text:function(){ return 'こんにちは、「ねこ」です。\nここでは、GitHub（開発管理スペース）と、App-Factoryというオープンソースの補助システム（筆者作）を活用し、アプリをWebに公開する手順をご案内します。\nアプリを今から実際に1つ作ってみます。作りながら、手順を確認していきましょう。\nまずは小さなWebアプリから始めます。'; } },
-  { id:'q-github', phase:0, mins:1, place:'ステップ 1 ・ GitHub登録確認', kind:'choice', key:'github',
-    text:function(){ return 'ステップ1は「GitHub登録確認」です。\nGitHubのアカウントは、もう持っていますか？\nそもそもGitHubが何か分からない人は、「わからない」を選んでください。説明から案内します。'; },
-    choices:[
-      { v:'yes', label:'持っている', desc:'ステップ1はクリア済みになります' },
-      { v:'no', label:'まだ持っていない', desc:'ステップ1の中で、登録から案内します' },
-      { v:'unknown', label:'わからない', desc:'GitHubの説明から案内します' }
-    ] },
-  { id:'gh-explain-unknown', phase:0, mins:1, place:'GitHubとは？', when:function(a){ return a.github === 'unknown'; },
-    text:function(){ return 'GitHubとは何か、たとえで説明します。\n料理でいえば、レシピと材料をしまい、「いつ・何を変えたか」のメモも一緒に残しておける棚です。映画でいえば、台本と撮影の記録を全部保管しておく倉庫です。\nアプリ作りでは、その棚（倉庫）にアプリの材料をしまい、変更の記録を残します。記録があるので、うまくいかなくても前の状態に戻せます。登録は無料です。\nこのあと、登録しているかどうかを一緒に確認します。'; } },
-  { id:'gh-clear', phase:0, mins:0, place:'ステップ 1 ・ クリア', when:function(a){ return a.github === 'yes'; },
-    text:function(){ return '持っていますね。ステップ1「GitHub登録確認」はクリアです。\nステップ2から始めましょう。'; },
-    praise:'ステップ1クリアです。いいスタートです！',
-    meaning:'ステップ1は、GitHubが使える状態かどうかの確認でした。' },
-  { id:'q-os', phase:0, mins:1, place:'質問 1 / 2', kind:'choice', key:'os',
-    text:function(){ return 'いま、このページを何で見ていますか？'; },
-    choices:[
-      { v:'windows', label:'Windowsパソコン', desc:'全部の練習ができます' },
-      { v:'mac', label:'Mac', desc:'Webの練習は全部できます' },
-      { v:'iphone', label:'iPhone / iPad', desc:'読む・相談する中心になります' },
-      { v:'android', label:'Androidスマホ', desc:'読む・相談する中心になります' },
-      { v:'unknown', label:'わからない', desc:'あとで一緒に確認しましょう' }
-    ] },
-  { id:'os-note', phase:0, mins:0, place:'あなたの環境について',
-    text:function(a){
-      if(a.os === 'windows') return 'Windowsですね。このまま全部進められます。';
-      if(a.os === 'mac') return 'Macですね。Webアプリの練習は全部できます。';
-      if(a.os === 'iphone' || a.os === 'android') return 'スマホですね。読むこととAIへの相談はスマホでできます。\nGitHubの操作は、パソコンが使えるときに進めるのがおすすめです。';
-      return '大丈夫です。このまま進められます。\nGitHubの操作は、パソコンの方が見やすい場面があります。';
-    } },
-  { id:'gh-deep', phase:0, mins:2, place:'くわしい説明：リポジトリ', kind:'explain',
-    teaser:function(){ return 'もう少し詳しく聞きますか？'; },
-    text:function(){ return 'リポジトリについて、もう少し詳しく。\nGitHubの中では、アプリごとに材料を分けてしまう入れ物が「リポジトリ」です。1つのアプリにつき、入れ物は1つ。料理なら「1品ごとのレシピファイル」、映画なら「1作品ごとの台本フォルダ」のようなものです。\n変更は、レシピに書き足すメモのように1回ごとに記録が残るので、「前の味付け」に戻すこともできます。'; } },
-  { id:'github-note', phase:0, mins:2, place:'ステップ 1 ・ 登録 1/3（入口）', when:function(a){ return a.github !== 'yes'; }, diagram:'signup-top', kind:'action',
-    text:function(a){
-      if(a.github === 'no') return 'GitHubに登録します。無料で5分くらいです。';
-      return 'まず、GitHubに登録済みかどうかを確認します。';
-    },
-    doList:function(a){
-      if(a.github === 'no') return ['GitHubを開く','右上の「Sign up」を押す'];
-      return ['GitHubを開く','右上に自分のアイコンが見えたら登録済み。そのまま次へ進む','見当たらなければ、右上の「Sign up」を押す'];
-    },
-    success:'登録の画面に進んだら成功です。登録済みだった人も、ここまでで成功です。',
-    praise:'入口まで進めました！\nつぎは、登録の入力をします。',
-    meaning:'GitHubの入口を確認します。ここから登録を始めます。',
-    trouble:function(){ return '「Sign up」が見つからないときは、画面を一番上まで戻して、右上を見てください。'; } },
-  { id:'github-reg-form', phase:0, mins:4, place:'ステップ 1 ・ 登録 2/3（入力）', when:function(a){ return a.github !== 'yes'; }, diagram:'signup-form',
-    text:function(){ return '登録します。\n「Googleで続ける」「Appleで続ける」と出ていたら、それを押すのが一番簡単です。\n出ていない場合は、メールアドレス／パスワード／ユーザー名／国・地域の4つを、順番に入れます。途中で「ロボットではないことの確認」（絵を選ぶパズル）が出ることもあります。パスワードは自分だけで決めて、誰にも教えないでください。'; },
-    doList:['「Googleで続ける」「Appleで続ける」があれば、それを押して案内に従う（終われば次へ）','なければ、メールアドレスを入れて「Continue」を押す','パスワードは自分だけで決めて入れる（誰にも見せない）','ユーザー名を決めて入れる','国・地域で「Japan（日本）」を選ぶ','認証パズルが出たら、案内通りに解く','「Create account」ボタンを押す'],
-    success:'メールで確認コード（数字）が届いたら成功です。',
-    praise:'入力できました！',
-    meaning:'GitHubで使う情報を決めます。これがアカウントになります。',
-    trouble:function(){ return 'ユーザー名が「使われています」と出たら、末尾に数字を足すなど少し変えれば大丈夫です。パズルが難しいときは、音声で確認する方法に切り替えられます。パスワードを忘れそうなら、自分のパスワード管理の場所にだけ記録してください。'; } },
-  { id:'github-reg-verify', phase:0, mins:2, place:'ステップ 1 ・ 登録 3/3（確認）', when:function(a){ return a.github !== 'yes'; }, diagram:'signup-verify',
-    text:function(){ return 'メールで登録した人は、届いた確認コード（数字8桁）を入れます。\nGoogle／Appleで進めた人は、この場面が出ないことがあります。そのまま次へどうぞ。'; },
-    doList:['メールアプリを開いて、届いた確認コード（8桁の数字）を確認する','コードを入力して、確認のボタンを押す','Google／Appleで進めた人は、そのまま次へ進む'],
-    success:'GitHubの自分の画面が表示されたら成功です。',
-    praise:'登録できました！これでGitHubが使えます。',
-    meaning:'登録が終わり、GitHubを使えるようになりました。これでアプリの材料を置けます。',
-    trouble:function(){ return 'コードが届かないときは、迷惑メールフォルダを確認するか、再送信のボタンを押してください。'; } },
-  { id:'q-ai', phase:0, mins:1, place:'質問 2 / 2', kind:'choice', key:'ai',
-    text:function(){ return '作業を相談するAIを1つ選んでください。\nこのAIと、最後まで一緒に進めます。'; },
-    choices:[
-      { v:'muse', label:'Muse' }, { v:'claude', label:'Claude' },
-      { v:'chatgpt', label:'ChatGPT' }, { v:'copilot', label:'Copilot' },
-      { v:'undecided', label:'まだ決めていない', desc:'あとで決めても大丈夫です' }
-    ] },
-  { id:'roles-deep', phase:0, mins:2, place:'くわしい説明：役割分担', kind:'explain',
-    teaser:function(){ return 'もう少し詳しく聞きますか？'; },
-    text:function(a){ return '役割は2つに分かれます。\nあなたは「何を作るか」を決めて、できたものを見てOKを出す人です。\n' + aiName(a) + 'は、頼まれた作業をする人です。\n作る内容を決めるのは、あなたです。'; } },
-  { id:'pr-deep', phase:0, mins:2, place:'くわしい説明：PRとは', kind:'explain',
-    teaser:function(){ return 'もう少し詳しく聞きますか？'; },
-    text:function(){ return 'PRは「変更の下書き」です。\nまず下書きを見せて、よければ本番に反映します。\n反映するかどうかを決めるのは、あなたです。'; } },
-  { id:'safety-check', phase:0, mins:2, place:'安全性が気になる方へ', kind:'action',
-    text:function(){ return 'このアプリの安全性が気になる方へ。\n使う前に、手元のAIで点検できます。気になる人は、次を試してみてください。\nあわせて、練習ではダミー（おもちゃの材料）だけを使い、本物の個人情報は入れません。'; },
-    doList:['下の指示文をコピーする','手元のAIに、対象の公開リポジトリと一緒に貼る','結果を見て、気になる点があれば使う前に確認する'],
-    prompt:function(){ return 'この公開リポジトリを点検してください。\n・悪意ある内容が含まれていないか\n・個人情報を外部へ送るような仕組みがないか\n・セキュリティ上の致命的な問題を引き起こす可能性がないか\n初心者にも分かる言葉で、結果と根拠を短く教えてください。'; },
-    success:'AIから点検結果が返ってきたら完了です。',
-    praise:'点検の仕方が分かりました！',
-    meaning:'使う前に、自分で確かめる方法です。\nこれはアプリ開発の補助として公開している内容です。手元のAIでさらに直すなど、ご自身の責任で活用いただけるとありがたいです。',
-    trouble:function(){ return '結果で分からない言葉が出たら、その言葉の意味を同じAIに聞いてください。'; } },
-
-  { id:'s1a-repo', phase:0, mins:1, place:'ステップ 2-1 ・ 入れ物を作る（前半）', kind:'action',
-    text:function(){ return '練習用のリポジトリ（アプリの入れ物）を作ります。まず前半です。\nGitHubを開いて、名前を入れるところまで進めます。'; },
-    doList:['GitHubを開いて、緑色の「New repository」ボタンを押す','名前の欄に muse-practice と入れる（別の分かりやすい名前でもOK）'],
-    success:'名前を入れる画面まで来たら成功です。まだ作らなくて大丈夫です。',
-    praise:'始められましたね。画面を開くのが一番大きな一歩です！',
-    meaning:'新しい入れ物の名前を決めました。',
-    trouble:function(){ return '「New repository」が見つからないときは、GitHubにログインしているか確認してください。右上に自分のアイコンがあればログイン中です。'; } },
-  { id:'s1b-repo', phase:0, mins:2, place:'ステップ 2-2 ・ 入れ物を作る（後半）', kind:'action',
-    text:function(){ return '後半です。あと3つ押すと、リポジトリができあがります。'; },
-    doList:['公開設定で Public を選ぶ','「Add a README file」にチェックを入れる','緑色の「Create repository」ボタンを押す'],
-    success:'自分の練習用リポジトリのページが表示されたら成功です。',
-    praise:'できました！あなたの作業場ができました。',
-    meaning:'練習用の入れ物ができました。ここが作業をする場所です。',
-    trouble:function(){ return 'ボタンが見つからないときは、画面を下までゆっくり見てください。それでも見つからなければ、画面の文面をそのままAIに伝えてください。'; } },
-  { id:'s2-read', phase:1, mins:2, place:'ステップ 3 ・ 読むだけ体験', kind:'action',
-    text:function(a){ return 'つぎは「読むだけ」の体験です。\n下の指示文をコピーして、' + aiName(a) + 'に貼ってください。'; },
-    doList:function(a){ return ['下の指示文をコピーする', aiName(a) + 'を開いて、貼り付けて送る','返ってきた説明を読む']; },
-    prompt:function(){ return '対象は練習用リポジトリ「muse-practice」だけです。まずは何も変更せず、READMEを読んで、このリポジトリが何のためのものか、初心者にも分かるように3行で説明してください。ファイルの変更はまだしないでください。'; },
-    success:'AIがリポジトリの内容を説明してくれたら成功です。',
-    praise:'できました！作る前にまず読ませるのは、プロも必ずやる手順です。',
-    meaning:'作業の前に、中身を確認してもらいました。この順番で進めます。',
-    trouble:function(){ return 'AIが「接続できていない」と言ったら、接続の許可画面で、対象が練習用リポジトリになっているか確認してください。他のリポジトリまで許可しなくて大丈夫です。'; } },
-  { id:'q-theme', phase:1, mins:1, place:'テーマ選び', kind:'choice', key:'theme',
-    text:function(){ return '小さなWebアプリを1つ作ります。テーマを1つ選んでください。\n迷ったら「おみくじ」がおすすめです。'; },
-    choices:[
-      { v:'おみくじ', label:'おみくじ', desc:'押すと今日の運勢が出ます' },
-      { v:'サイコロ', label:'サイコロ', desc:'押すと目がランダムに出ます' },
-      { v:'今日の一言', label:'今日の一言', desc:'押すと一言が切り替わります' },
-      { v:'クリックカウンター', label:'クリックカウンター', desc:'押した回数を数えます' },
-      { v:'簡単なクイズ', label:'簡単なクイズ', desc:'3択クイズに答えます' }
-    ] },
-  { id:'s3a-web', phase:1, mins:3, place:'ステップ 4-1 ・ AIに頼む', kind:'action',
-    text:function(a){ return 'テーマは「' + (a.theme || 'おみくじ') + '」です。\n下の指示文をAIに送って、作ってもらいます。'; },
-    doList:function(a){ return ['下の指示文をコピーする', aiName(a) + 'に貼って送る','AIが作業を始めたら、終わるまで待つ']; },
-    prompt:function(a){ return '練習用リポジトリ「muse-practice」に、「' + (a.theme || 'おみくじ') + '」のWebアプリを作ってください。要件は次の通りです。\n・index.html 1枚だけの小さなページにしてください\n・ボタンを押すと結果が表示されるなど、操作が1回できるものにしてください\n・ログイン、課金、個人情報の入力や保存、外部への送信は入れないでください\n・変更は作業用ブランチを作り、PR（変更の提案）として出してください。mainへの直接変更はしないでください\n・マージは私が内容を見てから行います'; },
-    success:'AIが「PRを作りました」と教えてくれたら成功です。',
-    praise:'注文できました！\nAIが作り始めます。終わるまで少し待ちましょう。',
-    meaning:'作りたいものを、言葉で伝えました。「何を作るか」を決めたのはあなたです。',
-    trouble:function(){ return 'AIが大きな構成を提案してきたら「ページ1枚だけにしてください」と伝えて、小さく戻しましょう。ログインや課金を入れようとしたら、それも断って大丈夫です。'; } },
-  { id:'s3b-pr', phase:1, mins:2, place:'ステップ 4-2 ・ 変更案を見る', kind:'action',
-    text:function(){ return 'AIから変更の提案（PR）が出ています。\nまず眺めるだけです。反映はまだしません。'; },
-    doList:['GitHubで、練習用リポジトリの「Pull requests」を開く','出てきたPRを押して開く','「Files changed」を見て、index.html が追加されていることを確かめる'],
-    success:'「index.html が追加された」と見えたら成功です。中身が読めなくても大丈夫です。',
-    praise:'確認できました！\nつぎは、あなたの手で反映（マージ）します。',
-    meaning:'反映する前に、下書きを確認しました。',
-    trouble:function(){ return 'PRが見つからないときは、AIに「PRのリンクを教えて」と聞いてください。PRが出ていない場合は、もう一度「ブランチとPRで出してください」と伝えて大丈夫です。'; } },
-  { id:'s4a-merge', phase:1, mins:1, place:'ステップ 5-1 ・ 反映する', kind:'action',
-    text:function(){ return '確認できました。つぎに、変更を反映（マージ）します。\nボタンを押すのはあなたです。'; },
-    doList:['PRの画面で、緑色の「Merge pull request」ボタンを押す','確認のボタン（Confirm merge）が出たら、それも押す'],
-    success:'「Merged（反映されました）」と表示されたら成功です。',
-    praise:'マージ完了です！自分で決めて反映しました。',
-    meaning:'下書きを、本番として反映しました。決めたのはあなたです。',
-    trouble:function(){ return 'ボタンが押せない・赤い表示が出るときは、無理に進めず、画面の文面をそのままコピーして最初に相談したAIに渡してください。'; } },
-  { id:'s4b-pages', phase:2, mins:2, place:'ステップ 5-2 ・ 公開リンクを作る', kind:'action',
-    text:function(a){
-      var base = '公開リンクを作ります。作ったものを実際に開いて見ます。ここが練習のゴールです。';
-      if(a.os === 'iphone' || a.os === 'android') base += '\n公開ページを開くのはスマホでも大丈夫です。';
-      return base; },
-    doList:['GitHubの Settings → Pages で公開元を選ぶ（分からなければ下の指示文でAIに聞く）','表示されたURLを開く','3点チェック：ページが開く／タイトルが頼んだ通り／ボタンが1回動く'],
-    prompt:function(){ return 'PRをマージしました。GitHub Pagesで成果物を確認する手順を、初心者向けに順番に教えてください。設定の変更が必要な場所があれば、どこを押せばよいか具体的に教えてください。'; },
-    success:'PagesのURLを開いて、自分の頼んだページが見えて、操作が動いたら成功です。',
-    praise:'見えましたか！自分が注文したアプリが動いています。練習のゴールです！',
-    meaning:'作ったものが動くところまで確かめました。これで一通りの手順を体験しました。',
-    trouble:function(){ return '表示されない場合は、少し待ってから再読み込みしてください。それでも駄目なら、エラーの文面をそのまま最初に相談したAIに渡してください。'; } },
-  { id:'q-desktop', phase:2, mins:1, place:'(任意)PCアプリにも挑戦？', kind:'choice', key:'desktop',
-    text:function(a){
-      var t = 'Webアプリの練習は完了です。おつかれさまでした。\n希望する人だけ、PCアプリにも挑戦できます（任意・35分くらい）。';
-      t += '\nどうしますか？';
-      return t; },
-    choices:[
-      { v:'yes', label:'やってみたい', desc:'インストールで詰まったら相談する場面まで案内します' },
-      { v:'skip', label:'とばす', desc:'「今後の使い方」に進みます。あとから戻れます' }
-    ] },
-  { id:'desk-note', phase:3, mins:1, offRoute:true, place:'PCアプリについて', when:function(a){ return a.desktop === 'yes' && a.os && a.os !== 'windows' && a.os !== 'unknown'; },
-    text:function(){ return 'PCアプリの練習はWindows向けです。\nお使いの環境では「作る流れ」まで体験できます。インストールして試すところはできませんが、このまま進みます。'; } },
-  { id:'ci-deep', phase:3, mins:2, place:'くわしい説明：CIとは', kind:'explain', when:function(a){ return a.desktop === 'yes'; },
-    teaser:function(){ return 'もう少し詳しく聞きますか？'; },
-    text:function(){ return 'CIは、自動でおこなうチェックです。\n変更があるたびに、問題がないかを自動で確かめて、アプリのファイルを作ります。\nあなたは結果を見るだけです。'; } },
-  { id:'s5-desktop', phase:3, mins:20, offRoute:true, place:'(任意)PCアプリを作る', kind:'action', when:function(a){ return a.desktop === 'yes'; },
-    text:function(a){ return 'PCアプリを作ります。テーマはWeb版と同じ「' + (a.theme || 'おみくじ') + '」です。\n中身は同じで、入れ物がパソコン用に変わります。'; },
-    doList:function(a){ return ['下の指示文をコピーして' + aiName(a) + 'に貼る','出てきた手順の見通しを読む','PRが出たら内容を見て、自分でマージする','自動チェック（CI）が成功するのを待つ']; },
-    prompt:function(){ return '練習用リポジトリで、今度は同じテーマのWindowsデスクトップアプリ版を作る練習をしたいです。同梱の af-windows キットを起点に、ソースと設定の生成を、作業用ブランチ＋PRで進めてください。マージ後にCIが動き、インストールを試せる成果物（Setupファイルなどのインストーラー、または実行ファイル）が Actions の Artifacts として生成される状態にしてください。署名と正式公開は行わないでください。進める前に、手順の見通しを初心者向けに説明してください。'; },
-    success:'PRをマージできて、自動チェック（CI）が成功し、成果物ファイルが Actions の Artifacts などで確認できたら成功です。',
-    praise:'PCアプリまで作れました！',
-    meaning:'同じ内容のアプリを、パソコン用にも作りました。',
-    trouble:function(){ return 'CIが失敗したら、失敗したログの文面をそのまま、最初に相談したAIに渡して相談してください。修正の反映はブランチ＋PRで。直接書き換えないことがルールです。'; } },
-  { id:'s6-install', phase:3, mins:15, offRoute:true, place:'(任意)入れてみる', kind:'action', when:function(a){ return a.desktop === 'yes'; },
-    text:function(){ return '成果物を自分のパソコンに入れて、起動してみます。\nうまくいかなかったら、その場で止めてください。下の相談文でAIに相談できます。'; },
-    doList:['Artifactsから成果物ファイルをダウンロードする','インストールして、起動を試す','うまくいかなかったら、その場で止める（何度も実行しない）','下の相談文に状況を書いて、最初に相談したAIに渡す'],
-    prompt:function(){ return 'デスクトップアプリのインストール／起動がうまくいきませんでした。相談に乗ってください。\n・実行したファイル：（ファイル名を書く）\n・エラーの文面：（そのまま貼る）\n・Windowsのバージョン：（例：Windows 11）\n・CIは成功していましたか：（はい／いいえ）\n原因がインストーラー側か、アプリ本体か、PC側の制限か、一緒に切り分けてください。修正が必要なら、ブランチ＋PRで出す修正案を作ってください。'; },
-    success:'アプリが起動したら大成功です。起動しなくても、原因の切り分けができれば練習としては十分です。',
-    praise:'最後まで試せました！',
-    meaning:'困ったときは、状況を言葉にして相談すると、次にやることが分かります。',
-    trouble:function(){ return 'やり直すのは1回までです。同じ失敗を繰り返すなら、無理に進めず配布元へ報告しましょう。不要ならWindowsの設定からアンインストールできます。'; } },
-  { id:'s7-pat1', phase:4, mins:1, place:'合鍵の話（基本）',
-    text:function(){ return 'ここからは「今後の使い方」です。新しい言葉は1つだけ。「PAT」です。\nPATは、AIがあなたの代わりに作業するための鍵です。鍵を知っている人だけが入れます。'; } },
-  { id:'s7-pat2', phase:4, mins:2, place:'ステップ 6 ・ FactoryとPAT', kind:'action',
-    text:function(a){ return '工場（Factory）は、合鍵を扱う場所なので、いつも非公開（Private）です。\n下の指示文で、' + aiName(a) + 'に役割分担を説明してもらいます。設定操作はまだしません。'; },
-    doList:['Factory（工場側のリポジトリ）が Private のままであることを確認する','下の指示文をコピーして貼り、説明を読む','「自分がやること」と「任せること」を自分の言葉で言えるか試す'],
-    prompt:function(){ return 'App Factoryを使う前に、初心者向けに教えてください。\n1. PATとシークレットとは何か、何のために必要か\n2. 私が自分でやること／あなた（AI）がやること／GitHub Actionsが自動でやることの役割分担\n3. 各手順で「何が見えたら成功か」\n専門用語には必ず言い換えを付けて、順番に説明してください。実際の設定操作は、私が「始めて」と言うまで行わないでください。'; },
-    success:'「自分がやること」と「任せること」の区別が、自分の言葉で説明できたら成功です。',
-    praise:'一番むずかしい場所を理解できました！',
-    meaning:'鍵の役割と、だれが何をするかが分かりました。',
-    trouble:function(){ return 'PATの発行画面で止まったら、画面の文面をそのままAIに伝えてください。急がなくて大丈夫です。'; } },
-  { id:'s8-first', phase:4, mins:2, place:'ステップ 7 ・ 1つ目のアプリ', kind:'action',
-    text:function(){ return '1つ目の本番アプリを作ります。\n進め方は練習と同じです。違うのは非公開（Private）なことだけ。1つ目はPrivateと決まっています。\n題材は、公開しなくてよい小さなものから選んでください。'; },
-    doList:['題材は小さなものから選ぶ','下の指示文で、申請の内容をAIと一緒に下書きする','公開設定は Private（既定）のままにする','練習と同じく、PRの確認とマージは自分で行う'],
-    prompt:function(){ return 'App Factoryで1つ目のアプリ作成を申請したいです。公開設定は Private（既定）で進めます。申請に必要な項目を初心者向けに1つずつ確認しながら、入力内容の下書きを作ってください。実際に申請を出す前に、内容を私に見せて確認を取ってください。'; },
-    success:'アプリが作られて、成果物を確認できたら成功です。練習で体験した流れと、同じ形で進んだはずです。',
-    praise:'1つ目の本番アプリ、完成です！',
-    meaning:'練習と同じ手順で、本番のアプリを1つ作りました。',
-    trouble:function(){ return '申請でエラーが出たら、エラーの文面そのままと、どの項目で止まったかをAIに伝えてください。公開設定をその場でPublicに変える必要はありません。'; } },
-  { id:'future-use', phase:4, mins:1, place:'今後の使い方',
-    text:function(){ return '今後の使い方です。\nApp Factoryは、あくまで補助です。これからは、使っても使わなくても大丈夫です。自分で好きにリポジトリを作ってもよいです。'; },
-    pointsTitle:'App Factoryが活用できるポイント',
-    points:['リポジトリを作る手順が決まっているので、迷いにくい','PATを使うと、AIにアプリ作成を任せやすい','公開リンク（GitHub Pages）まで同じ流れで進められる','Windowsアプリを作るときの配布用キットが用意されている','変更はPRで確認してから反映するので、進め方がそろっている'],
-    meaning:'App Factoryは必要なときだけ使う補助です。自分で作る方法と、組み合わせて使えます。' },
-  { id:'s9-choice', phase:4, mins:1, place:'ステップ 8 ・ これからの選び方', kind:'action',
-    text:function(){ return '最後に、選び方を確認します。\n2つ目以降は、アプリごとに公開（Public）か非公開（Private）かを自分で選べます。迷ったらPrivateです。'; },
-    doList:['基準を確認する：迷ったら Private','Publicは「公開してよいものだけ」'],
-    success:'「2つ目以降は自分で選べる」「迷ったらPrivate」と言えたら完了です。',
-    praise:'選び方の基準まで自分の言葉にできました！',
-    meaning:'公開するか、しないかを、自分で決められるようになりました。',
-    trouble:function(){ return '迷ったらPrivateから始めて大丈夫です。'; } },
-  { id:'quiz1', phase:4, mins:1, place:'クイズ 1 / 3 ・ 個人情報', kind:'quiz',
-    text:function(){ return 'クイズ1です。'; },
-    q:'公開（Public）の練習リポジトリに、入れてはいけないものはどれ？',
-    choices:[{label:'自分の住所や電話番号が書かれたメモ', correct:true},{label:'ダミーの「おみくじ」の文章'},{label:'自分で考えたサンプル文章'}],
-    whyQ:'では、なぜ住所や電話番号は入れてはいけないのでしょう？',
-    whyChoices:[{label:'一度公開すると知らない人にも見えて、消しても写しが残ることがあるから', correct:true},{label:'文字数が増えて重くなるから'},{label:'GitHubの色が変わるから'}],
-    explain:'その通りです。個人情報は「住所を書いた紙を街の掲示板に貼る」ようなもの。一度貼ると、はがしても誰かが写真を撮っているかもしれません。だから最初から貼らないのが一番安全。練習はダミーだけで十分です。' },
-  { id:'quiz2', phase:4, mins:1, place:'クイズ 2 / 3 ・ 他人の作品', kind:'quiz',
-    text:function(){ return 'クイズ2です。'; },
-    q:'アプリに入れてはいけないものはどれ？',
-    choices:[{label:'人気マンガの画像や、歌の歌詞をそのままコピーしたもの', correct:true},{label:'自分で描いた簡単なイラスト'},{label:'「フリー素材」と書かれた写真（利用条件を確認したもの）'}],
-    whyQ:'なぜ、マンガや歌詞をそのまま入れてはいけないのでしょう？',
-    whyChoices:[{label:'作った人の権利（版権）があるから。勝手に使うとトラブルになる', correct:true},{label:'色が多すぎるから'},{label:'アプリが重くなるから'}],
-    explain:'そうです。他人の作品は、その人の大切な持ち物です。映画を勝手にコピーして配らないのと同じ。大まかに「他人の作品はそのまま使わない、自作か使ってよい素材に置き換える」でOKです。' },
-  { id:'quiz3', phase:4, mins:1, place:'クイズ 3 / 3 ・ 鍵', kind:'quiz',
-    text:function(){ return 'クイズ3です。'; },
-    q:'見せたり、公開の場所に貼ってはいけないものはどれ？',
-    choices:[{label:'パスワードや、PAT（合鍵）の文字列', correct:true},{label:'アプリのタイトル'},{label:'練習で作ったページの感想'}],
-    whyQ:'なぜパスワードや合鍵は見せてはいけないのでしょう？',
-    whyChoices:[{label:'知った人が、あなたになりすまして入れてしまうから', correct:true},{label:'長い文字列で見にくいから'},{label:'AIが混乱するから'}],
-    explain:'その通りです。合鍵を渡すと家のドアを開けられてしまいます。困ったとき相談するのはOKですが、見せてよいのは「エラーの文面」だけ。鍵そのものは見せない——これだけ覚えれば十分です。クイズはこれで全部終わりです！' },
-  { id:'finish', phase:4, mins:0, place:'卒業', kind:'finish',
-    text:function(){ return '全部終わりました。おめでとうございます！\nリポジトリを作り、AIに頼み、自分の手で反映して、動くところまで確かめました。\nつぎは、自分の作りたいテーマで2つ目のアプリに挑戦してみてください。'; } }
+  {id:'welcome',phase:0,place:'はじめに',text:'AIと一緒に、小さなWebアプリを1つ作って公開してみましょう。\nGitHubは、アプリのファイルと変更履歴を置く場所です。App Factoryは、その後の開発を助ける無料の公開ソースの仕組みです。最初の練習ではFactoryの設定やPATは不要です。',
+    points:['練習には架空のデータと自作・利用許可のある素材だけを使います。','パスワードや認証コードはAIにも渡しません。']},
+  {id:'q-github',phase:0,place:'GitHubの準備',kind:'choice',key:'github',text:'GitHubにログインできていますか？',
+    choices:[{v:'yes',label:'ログイン済み'},{v:'no',label:'アカウントがない／まだログインしていない'},{v:'unknown',label:'わからない',desc:'GitHubを開いて確認する'}]},
+  {id:'github-note',phase:0,place:'登録・ログイン',kind:'action',when:function(a){return a.github!=='yes';},text:'GitHubを開きます。自分のアイコンが見えれば、すでにログインしています。',
+    links:[{label:'GitHubを開く',url:'https://github.com/'}],
+    doList:['アカウントがあれば Sign in（ログイン）。なければ Sign up（登録）へ。','公式画面の案内に従い、必要な登録・メール確認を済ませる。'],
+    success:'GitHubにログインできたら次へ。',trouble:'確認コードが届かない場合は迷惑メールや再送信を確認してください。コードの桁数・画面の表示は公式画面に従います。'},
+  {id:'q-ai',phase:0,place:'使うAIを選ぶ',kind:'choice',key:'ai',text:'普段使っているAIを選んでください。別のAIでも進められます。',
+    choices:[{v:'muse',label:'Muse'},{v:'chatgpt',label:'ChatGPT'},{v:'claude',label:'Claude'},{v:'copilot',label:'Copilot'},{v:'undecided',label:'その他／まだ決めていない'}]},
+  {id:'q-visibility',phase:0,place:'練習の公開範囲',kind:'choice',key:'visibility',text:'今回は練習用アプリを作ります。公開リンクも試しますか？',
+    choices:[{v:'public',label:'公開リンクも試す（Public）',desc:'内容・変更履歴を誰でも見られます。架空データだけで練習。'},{v:'private',label:'非公開で練習する（Private）',desc:'公開せず、プレビューで動きを確認。'}]},
+  {id:'s1a-repo',phase:0,place:'練習用の入れ物を作る',kind:'action',text:'GitHubに練習用リポジトリ（アプリの入れ物）を作ります。',
+    links:[{label:'新しいリポジトリを作る',url:'https://github.com/new'}],
+    doList:function(a){return ['Repository name に app-practice など好きな名前を入れる。',(a.visibility==='public'?'Public（公開）':'Private（非公開）')+' を選ぶ。','Add a README file を選んで Create repository。作成したページのURLを控える。'];},
+    success:'自分の練習用リポジトリが表示される。'},
+  {id:'s2-read',phase:1,place:'AIに読み取ってもらう',kind:'action',text:function(a){return aiName(a)+'に練習用リポジトリのURLを伝えます。指示文の【練習用リポジトリのURL】は自分のURLに置き換えてください。連携先は練習用リポジトリだけにします。';},
+    prompt:function(){return selectedRepo()+' を読み取って、READMEの内容を短く説明してください。変更はしないでください。接続できない場合はその旨を伝え、手動で作業する方法を案内してください。';},
+    success:'対象が自分の練習用リポジトリだと確認できる。',trouble:'AIにGitHubの書込み機能がない場合も、コードを出してもらい自分でGitHubに保存できます。トークンや全リポジトリの権限は渡さないでください。'},
+  {id:'q-theme',phase:1,place:'アプリのテーマ',kind:'choice',key:'theme',text:'何を作ってみますか？',
+    choices:[{v:'おみくじ',label:'おみくじ',desc:'ボタンで運勢を表示'},{v:'サイコロ',label:'サイコロ',desc:'ランダムに目を表示'},{v:'今日の一言',label:'今日の一言'},{v:'クリックカウンター',label:'クリックカウンター'},{v:'簡単なクイズ',label:'簡単なクイズ'}]},
+  {id:'s3a-web',phase:1,place:'Webアプリを作る',kind:'action',text:'指示文の【練習用リポジトリのURL】を自分のURLに置き換え、AIに送ります。',
+    prompt:function(a){return selectedRepo()+' に「'+(a.theme||'おみくじ')+'」のWebアプリを作ってください。index.html 1枚で、ボタンを押すと結果が変わるものにしてください。個人情報・ログイン・課金・外部送信なし。作業用ブランチとPR（変更案）を作り、mainには直接反映しないでください。書込みできなければ、index.htmlのコードと手動でPRを作る手順を教えてください。';},
+    success:'PRのリンク、または手動で保存できるコードが得られる。'},
+  {id:'s3b-pr',phase:1,place:'変更を確認して反映',kind:'action',text:'PR（変更案）を開いて内容を確認し、よければ自分で反映します。',
+    doList:['Pull requests から対象のPRを開く（AIにリンクを聞いてもOK）。','Files changed で index.html と変更内容を確認。意図しないファイル・秘密情報・外部通信がないか、不明な点はAIに聞く。','問題なければ Merge pull request → Confirm merge。'],
+    success:'Merged と表示される。',trouble:'競合やエラーがあれば、秘密情報を除いたエラー文をAIに渡します。マージできない場合は無理に進めません。'},
+  {id:'s4b-pages',phase:2,place:'Webアプリを公開する',kind:'action',when:function(a){return a.visibility==='public';},text:'練習用リポジトリがPublicで、公開してよい内容だけになっていることを確認し、GitHub Pagesでアプリを開けるようにします。',
+    doList:['リポジトリの Settings → Pages → Build and deployment。','Source は Deploy from a branch。Branch は main、フォルダは / (root) を選んで Save。','公開URLが表示されたら開き、ボタンが動くか試す。'],
+    success:'公開URLで自分のアプリが動く。',trouble:'表示されない場合はActionsの結果を確認し、エラー文をAIに相談してください。'},
+  {id:'s4b-private',phase:2,place:'非公開のまま試す',kind:'action',when:function(a){return a.visibility==='private';},text:'Privateのまま、作ったWebアプリの動きを確認します。公開設定の変更は不要です。',
+    prompt:function(){return selectedRepo()+' の index.html を非公開のまま試したいです。私の端末やAIのプレビュー機能で動作確認する手順を教えてください。公開・外部送信はしないでください。';},
+    success:'公開せずプレビューでボタンの動作を確認する。'},
+  {id:'q-desktop',phase:2,place:'次に進む',kind:'choice',key:'desktop',text:'Webアプリの次は、希望する人だけWindowsアプリも試せます。',
+    choices:[{v:'skip',label:'Webアプリで十分。次へ'},{v:'yes',label:'Windowsパソコンで試す',desc:'自分の利用許可のあるWindows端末が必要'}]},
+  {id:'s5-desktop',phase:3,place:'Windowsアプリを作る（任意）',kind:'action',when:function(a){return a.desktop==='yes';},text:'Webと同じテーマで、Windows版を作る練習です。AF-Windowsは評価用の共通配布基盤です。練習用リポジトリに最初から入っているわけではありません。',
+    links:[{label:'Windows共通基盤の案内',url:ROOT+'/blob/main/docs/WINDOWS_DISTRIBUTION.md'}],
+    prompt:function(a){return selectedRepo()+' に「'+(a.theme||'おみくじ')+'」のWindows版を別フォルダで試作してください。App Factory Basicの公開AF-Windows評価キットを参照し、必要な部品とライセンスを確認してください。ブランチ＋PR、合成データのみ、既存Web版は維持。CIで評価用EXEを作る候補まで進め、外部ツールの利用条件・署名・正式公開は別確認としてください。';},
+    success:'変更案とCIの評価成果物を確認できる。'},
+  {id:'s6-install',phase:3,place:'Windowsで起動を試す（任意）',kind:'action',when:function(a){return a.desktop==='yes';},text:'CIが成功した自分の評価成果物を、利用許可のあるWindows端末で試します。',
+    doList:['ActionsのArtifactsで対象バージョン・ファイル・ハッシュを確認する。','評価用EXEが未署名の場合は警告を無理に解除しない。端末の規則に従う。','許可された環境で起動・終了を試し、不要ならアンインストールする。'],
+    success:'起動できるか確認する。できなければ保留にしてよい。',trouble:'エラーが出たら秘密情報を除いた文面、版、ファイル名をAIに伝えてください。'},
+  {id:'future-use',phase:4,place:'今後の開発',text:'ここまでの練習はFactoryなしでもできます。App Factoryは、新しいアプリの受付・作成手順・開発ルールをまとめる補助システムです。必要になったときだけ導入すれば十分です。迷ったらPrivateから始めましょう。',
+    points:['公開は公開してよい内容だけ。','認証情報は公式設定画面だけに入力。','他人の作品は許諾条件を確認。']},
+  {id:'q-factory',phase:4,place:'App Factoryの導入（任意）',kind:'choice',key:'factory',text:'App Factoryを使う準備も確認しますか？',
+    choices:[{v:'skip',label:'今回はここまで'},{v:'yes',label:'導入方法を見る',desc:'Privateの受付工場を自分で設定する'}]},
+  {id:'s7-pat2',phase:4,place:'Factoryの設定方法（任意）',when:function(a){return a.factory==='yes';},text:'配布元は公開ですが、自分用Factoryは必ずPrivateで作ります。PATはGitHub Actionsが本人承認後にリポジトリを作るための鍵です。AIには渡しません。',
+    links:[{label:'正式な初期設定手順（README）',url:ROOT},{label:'AIの権限分離・導入ガイド',url:ROOT+'/blob/main/docs/ai/START_HERE.md'}],
+    points:['Factoryは本人だけが書き込む。AIの許可先は個別アプリRepoに限定する。','PATはGitHubのActions Secretに本人が直接設定する。チャット、Issue、コードに貼らない。','権限分離を確認できないなら自動作成を有効にせず、手動で作成する。'],
+    trouble:'Basicは開発プレビューです。別アカウントでの実地検収やAI連携の確認は別工程です。'},
+  {id:'s8-first',phase:4,place:'次のアプリを考える（任意）',when:function(a){return a.factory==='yes';},text:'Factoryの準備ができてから、新しいアプリの申請を進めます。AIは申請文を下書きし、本人がFactoryへ投稿・承認・実行します。',
+    prompt:function(){return '新しいアプリのアイデアを整理し、App Factoryの申請文を下書きしてください。Privateを既定にし、Factoryには書き込まず、本人が投稿・承認する手順を案内してください。PATや認証情報は求めないでください。';},
+    points:['本人がprepareで内容を確認し、別のcreate実行で最終承認する。','自動作成が使えない場合は手動作成で進める。']},
+  {id:'finish',phase:4,place:'案内のおわり',kind:'finish',text:'案内はここまでです。作ったアプリを自分で使い、直したいことがあればAIに相談してみてください。途中で止まった場所にも戻れます。実際の作成・公開・起動ができたかは、それぞれの画面で確認してください。'}
 ];
-
-var answers = { os:'', github:'', ai:'', theme:'', desktop:'' };
-var pos = 0;
-var restored = false;
-var praiseMode = false;
-var explainExpanded = false;
-var quizStage = 0;
-var quizFeedback = '';
-var quizFeedbackType = '';
-
-function visibleScenes(){ return SCENES.filter(function(s){ return !s.when || s.when(answers); }); }
-function isCore(s){ return s.kind !== 'explain' && !s.offRoute; }
-var REG_IDS = ['github-note','github-reg-form','github-reg-verify'];
-function totalMins(a){ a = a || answers; return SCENES.filter(function(s){ return (!s.when || s.when(a)) && isCore(s) && !(a.github === '' && REG_IDS.indexOf(s.id) >= 0); }).reduce(function(sum, s){ return sum + (s.mins || 0); }, 0); }
-function resolve(v){ return typeof v === 'function' ? v(answers) : v; }
-function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
-
-function save(){
-  try{ var vis = visibleScenes(); localStorage.setItem(STORE_KEY, JSON.stringify({ answers:answers, sceneId: vis[pos] ? vis[pos].id : 'welcome' })); }catch(e){}
-}
-function load(){
-  try{
-    var raw = localStorage.getItem(STORE_KEY); if(!raw) return;
-    var data = JSON.parse(raw);
-    if(data.answers) answers = Object.assign(answers, data.answers);
-    var vis = visibleScenes();
-    var idx = vis.findIndex(function(s){ return s.id === data.sceneId; });
-    if(idx > 0){ pos = idx; restored = true; }
-  }catch(e){}
-}
-
-var msgBox = document.getElementById('msgBox');
-var typeTimer = null, fullText = '', typed = false;
-var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-function startType(text){
-  fullText = text; typed = false;
-  clearInterval(typeTimer);
-  if(reduceMotion){ finishType(); return; }
-  var i = 0; msgBox.innerHTML = '<span class="caret"></span>';
-  typeTimer = setInterval(function(){
-    i += 1;
-    if(i >= fullText.length){ finishType(); return; }
-    msgBox.textContent = fullText.slice(0, i);
-    var c = document.createElement('span'); c.className = 'caret'; msgBox.appendChild(c);
-  }, 90);
-}
-function finishType(){
-  clearInterval(typeTimer);
-  msgBox.textContent = fullText;
-  typed = true;
-  document.getElementById('panel').classList.add('show');
-  document.getElementById('tapHint').style.visibility = 'hidden';
-  updateOkBtn();
-}
-msgBox.addEventListener('click', function(){ if(!typed) finishType(); });
-
-var panel = document.getElementById('panel');
-var okBtn = document.getElementById('okBtn');
-var backBtn = document.getElementById('backBtn');
-var dialogBox = document.getElementById('dialogBox');
-function currentScene(){ return visibleScenes()[pos]; }
-
-function mockHTML(type){
-  if(type === 'signup-top') return '<div class="mock" role="img" aria-label="GitHubのトップ画面のイメージ。右上にSign upボタンがある"><div class="mock-bar"><i></i><i></i><i></i><span>GitHubのトップ画面（イメージ）</span></div><div class="mock-body"><div class="mock-title">GitHub</div><p class="mock-note">画面の右上あたりに、入口のボタンがあります。</p><span class="mock-btn hl">Sign up（登録する）← ここを押す</span><p class="mock-note">次の画面で「Googleで続ける」「Appleで続ける」と出たら、それを押してください。</p><p class="mock-note">すでに自分のアイコンが見える人は、押さなくて大丈夫です。</p></div></div>';
-  if(type === 'signup-form') return '<div class="mock" role="img" aria-label="GitHub登録フォームのイメージ。メールアドレス、パスワード、ユーザー名の入力欄と作成ボタン"><div class="mock-bar"><i></i><i></i><i></i><span>登録フォーム（イメージ）</span></div><div class="mock-body"><div class="mock-title">アカウントを作る</div><span class="mock-btn">Googleで続ける</span><span class="mock-btn">Appleで続ける</span><p class="mock-note">↑ どちらかが出ていたら、それを押してください。下の入力は不要なことが多いです。</p><div class="mock-field"><b>① メールアドレス</b><span>you@example.com</span></div><div class="mock-field"><b>② パスワード（あなただけが決める）</b><span>●●●●●●●●（誰にも見せない）</span></div><div class="mock-field"><b>③ ユーザー名</b><span>英数字のニックネーム</span></div><div class="mock-field"><b>④ 国・地域</b><span>Japan（日本）</span></div><p class="mock-note">途中で「ロボットではないことの確認」として、絵を選ぶパズルが出ることがあります。案内通りに解いてください。</p><span class="mock-btn hl">Create account（作成する）</span><p class="mock-note">パスワードは誰にも教えません。</p></div></div>';
-  return '<div class="mock" role="img" aria-label="メール確認コード入力画面のイメージ"><div class="mock-bar"><i></i><i></i><i></i><span>メールの確認（イメージ）</span></div><div class="mock-body"><div class="mock-title">メールに届いたコードを入れる</div><div class="mock-code"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div><p class="mock-note">メールアプリを開いて、届いた数字（8桁）をそのまま入れます。</p><span class="mock-btn hl">Verify（確認する）</span></div></div>';
-}
-
+var defaults={github:'',ai:'',visibility:'',theme:'',desktop:'',factory:''};
+var answers=Object.assign({},defaults), pos=0;
+var oldIds={'gh-explain-unknown':'github-note','gh-clear':'q-ai','q-os':'q-ai','os-note':'q-ai','gh-deep':'q-ai','github-reg-form':'github-note','github-reg-verify':'github-note','roles-deep':'s1a-repo','pr-deep':'s1a-repo','safety-check':'s1a-repo','s1b-repo':'s1a-repo','s4a-merge':'s3b-pr','desk-note':'q-desktop','ci-deep':'s5-desktop','s7-pat1':'future-use','s9-choice':'future-use','quiz1':'future-use','quiz2':'future-use','quiz3':'future-use'};
+function visibleScenes(a){a=a||answers;return SCENES.filter(function(s){return !s.when||s.when(a);});}
+function resolve(v){return typeof v==='function'?v(answers):v;}
+function currentScene(){return visibleScenes()[pos];}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function save(){try{localStorage.setItem(STORE_KEY,JSON.stringify({answers:answers,sceneId:currentScene().id}));}catch(e){}}
+function load(){try{var raw=localStorage.getItem(STORE_KEY);if(!raw)return;var d=JSON.parse(raw);Object.keys(defaults).forEach(function(k){var choice=SCENES.find(function(s){return s.key===k;});if(d.answers&&choice&&choice.choices.some(function(c){return c.v===d.answers[k];}))answers[k]=d.answers[k];});var id=oldIds[d.sceneId]||d.sceneId;if(!answers.visibility&&SCENES.findIndex(function(s){return s.id===id;})>=SCENES.findIndex(function(s){return s.id==='q-visibility';}))id='q-visibility';if(!answers.factory&&(id==='s7-pat2'||id==='s8-first'))id='q-factory';var i=visibleScenes().findIndex(function(s){return s.id===id;});if(i>=0)pos=i;}catch(e){}}
+function selectChoice(sc,v){answers[sc.key]=v;var i=visibleScenes().findIndex(function(s){return s.id===sc.id;});pos=Math.min(i+1,visibleScenes().length-1);render();scrollTop();}
+function scrollTop(){window.scrollTo({top:0,behavior:'auto'});}
+function box(title,items,ordered){return '<div class="box"><h4>'+esc(title)+'</h4><'+(ordered?'ol':'ul')+'>'+items.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</'+(ordered?'ol':'ul')+'></div>';}
 function buildPanel(sc){
-  panel.classList.remove('show');
-  panel.innerHTML = '';
-  document.getElementById('finishExtra').classList.remove('show');
-  if(praiseMode){
-    if(sc.meaning){
-      var mb = document.createElement('div'); mb.className = 'box meaning-box';
-      mb.innerHTML = '<h4>この作業の意味</h4><p>' + esc(resolve(sc.meaning)) + '</p>';
-      panel.appendChild(mb);
-    }
-    return;
+  var panel=document.getElementById('panel');panel.innerHTML='';panel.classList.add('show');
+  if(sc.kind==='choice'){
+    var cw=document.createElement('div');cw.className='choices'+(sc.choices.length<=3?' two':'');
+    sc.choices.forEach(function(ch){var b=document.createElement('button');b.type='button';b.className='choice'+(answers[sc.key]===ch.v?' picked':'');b.innerHTML=esc(ch.label)+(ch.desc?'<small>'+esc(ch.desc)+'</small>':'');b.addEventListener('click',function(){selectChoice(sc,ch.v);});cw.appendChild(b);});panel.appendChild(cw);
   }
-  if(sc.diagram){
-    var dw = document.createElement('div'); dw.innerHTML = mockHTML(sc.diagram); panel.appendChild(dw);
-  }
-  if(sc.kind === 'quiz'){
-    var qwrap = document.createElement('div');
-    var fb = function(){
-      if(!quizFeedback) return '';
-      return '<div class="quiz-feedback show ' + quizFeedbackType + '">' + esc(quizFeedback) + '</div>';
-    };
-    var renderChoices = function(list, stage){
-      var cw2 = document.createElement('div'); cw2.className = 'choices';
-      list.forEach(function(ch){
-        var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'choice';
-        btn.textContent = ch.label;
-        btn.addEventListener('click', function(){
-          if(ch.correct){
-            if(stage === 0){ quizStage = 1; quizFeedback = '正解です！では「なぜ？」も考えてみましょう。'; quizFeedbackType = 'good'; }
-            else { quizStage = 2; quizFeedback = '正解です！理由まで分かりました。すごいです！'; quizFeedbackType = 'good'; }
-          } else {
-            quizFeedback = '惜しい！もう一度考えてみましょう。'; quizFeedbackType = 'try';
-            btn.classList.add('wrong');
-          }
-          buildPanel(sc); panel.classList.add('show'); updateOkBtn();
-        });
-        cw2.appendChild(btn);
-      });
-      return cw2;
-    };
-    if(quizStage === 0){
-      qwrap.innerHTML = '<div class="quiz-step">クイズ ・ まずは「どれ？」</div><p class="quiz-q">' + esc(sc.q) + '</p>';
-      qwrap.appendChild(renderChoices(sc.choices, 0));
-    } else if(quizStage === 1){
-      qwrap.innerHTML = '<div class="quiz-step">つづけて ・ 「なぜ？」</div><p class="quiz-q">' + esc(sc.whyQ) + '</p>';
-      qwrap.appendChild(renderChoices(sc.whyChoices, 1));
-    } else {
-      qwrap.innerHTML = '<div class="success-box"><b>正解</b><span>' + esc(sc.explain) + '</span></div>';
-    }
-    if(quizStage < 2 || quizFeedback){ var f = document.createElement('div'); f.innerHTML = fb(); if(f.firstChild) qwrap.appendChild(f.firstChild); }
-    panel.appendChild(qwrap);
-    return;
-  }
-  if(sc.kind === 'explain' && !explainExpanded){
-    var wrap = document.createElement('div'); wrap.className = 'choices';
-    var b = document.createElement('button');
-    b.type = 'button'; b.className = 'choice listen';
-    b.innerHTML = 'もう少し詳しく聞く（' + (sc.mins || 2) + '分くらい）';
-    b.addEventListener('click', function(){
-      explainExpanded = true;
-      buildPanel(sc);
-      document.getElementById('tapHint').style.visibility = '';
-      startType(resolve(sc.text));
-      updateOkBtn();
-    });
-    wrap.appendChild(b);
-    panel.appendChild(wrap);
-    return;
-  }
-  if(sc.kind === 'choice'){
-    var cw = document.createElement('div');
-    cw.className = 'choices' + (sc.choices.length <= 3 ? ' two' : '');
-    sc.choices.forEach(function(ch){
-      var btn = document.createElement('button');
-      btn.type = 'button'; btn.className = 'choice' + (answers[sc.key] === ch.v ? ' picked' : '');
-      btn.innerHTML = esc(ch.label) + (ch.desc ? '<small>' + esc(ch.desc) + '</small>' : '');
-      btn.addEventListener('click', function(){
-        if(stampBusy) return;
-        answers[sc.key] = ch.v; save();
-        cw.querySelectorAll('.choice').forEach(function(x){ x.classList.remove('picked'); });
-        btn.classList.add('picked');
-        showPawStamp(function(){ next(); });
-      });
-      cw.appendChild(btn);
-    });
-    panel.appendChild(cw);
-  }
-  if(sc.kind === 'action' || (sc.praise && sc.kind !== 'choice' && sc.kind !== 'explain' && sc.kind !== 'quiz') || sc.doList || sc.points){
-    var dl = resolve(sc.doList) || [];
-    if(dl.length){
-      var box = document.createElement('div'); box.className = 'box';
-      box.innerHTML = '<h4>あなたがやること（これだけ）</h4><ol>' + dl.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>';
-      panel.appendChild(box);
-    }
-    var pts = resolve(sc.points);
-    if(pts && pts.length){
-      var ptb = document.createElement('div'); ptb.className = 'box';
-      ptb.innerHTML = '<h4>' + esc(sc.pointsTitle || 'ポイント') + '</h4><ul>' + pts.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
-      panel.appendChild(ptb);
-    }
-    var pr = resolve(sc.prompt);
-    if(pr){
-      var pb = document.createElement('div'); pb.className = 'prompt-box';
-      pb.innerHTML = '<div class="pb-head"><h4>この指示文をコピーして、' + esc(aiName(answers)) + 'に貼ってください</h4><button type="button" class="copy-btn">コピーする</button></div><p class="prompt-text">' + esc(pr) + '</p>';
-      pb.querySelector('.copy-btn').addEventListener('click', function(){ copyText(pr, this); });
-      panel.appendChild(pb);
-    }
-    if(sc.success){
-      var sb = document.createElement('div'); sb.className = 'success-box';
-      sb.innerHTML = '<b>成功のサイン</b><span>' + esc(resolve(sc.success)) + '</span>';
-      panel.appendChild(sb);
-    }
-    if(sc.trouble){
-      var dt = document.createElement('details'); dt.className = 'stuck';
-      dt.innerHTML = '<summary>詰まったら・不安なときは</summary><div>' + esc(resolve(sc.trouble)) + '</div>';
-      panel.appendChild(dt);
-    }
-    if(sc.meaning){
-      var mb2 = document.createElement('div'); mb2.className = 'box meaning-box';
-      mb2.innerHTML = '<h4>この作業の意味</h4><p>' + esc(resolve(sc.meaning)) + '</p>';
-      panel.appendChild(mb2);
-    }
-  }
-  if(sc.kind === 'finish'){
-    var chips = [];
-    if(answers.github) chips.push('ステップ1 GitHub登録確認：クリア');
-    if(answers.os) chips.push('環境：' + OS_LABEL[answers.os]);
-    if(answers.ai) chips.push('相談するAI：' + AI_LABEL[answers.ai]);
-    if(answers.theme) chips.push('練習テーマ：' + answers.theme);
-    if(answers.desktop) chips.push('(任意)PCアプリ：' + (answers.desktop === 'yes' ? '挑戦した／する' : 'とばした'));
-    document.getElementById('summaryChips').innerHTML = chips.map(function(c){ return '<span>' + esc(c) + '</span>'; }).join('');
-    document.getElementById('finishExtra').classList.add('show');
-  }
+  var html='';
+  if(sc.links){html+='<div class="guide-links">'+sc.links.map(function(l){return '<a href="'+esc(l.url)+'" target="_blank" rel="noopener noreferrer">'+esc(l.label)+' ↗</a>';}).join('')+'</div>';}
+  if(sc.doList)html+=box('手順',resolve(sc.doList),true);
+  if(sc.points)html+=box('ポイント',resolve(sc.points),false);
+  var p=resolve(sc.prompt);
+  if(p)html+='<div class="prompt-box"><div class="pb-head"><h4>AIに送る指示文</h4><button type="button" class="copy-btn">コピー</button></div><p class="prompt-text">'+esc(p)+'</p></div>';
+  if(sc.success)html+='<div class="success-box"><b>目安</b><span>'+esc(resolve(sc.success))+'</span></div>';
+  if(sc.trouble)html+='<details class="stuck"><summary>うまくいかないとき</summary><div>'+esc(resolve(sc.trouble))+'</div></details>';
+  if(html){var content=document.createElement('div');content.innerHTML=html;panel.appendChild(content);if(p)content.querySelector('.copy-btn').addEventListener('click',function(){copyText(p,this);});}
 }
-
-function updateOkBtn(){
-  var sc = currentScene(); if(!sc) return;
-  okBtn.classList.remove('done-mode','praise-mode'); okBtn.disabled = false; okBtn.style.opacity = '';
-  if(praiseMode){ okBtn.textContent = 'やった！　つぎへ →'; okBtn.classList.add('praise-mode'); return; }
-  if(sc.kind === 'quiz' && quizStage < 2){ okBtn.textContent = 'クイズに答えてね'; okBtn.disabled = true; okBtn.style.opacity = '.55'; }
-  else if(sc.kind === 'quiz'){ okBtn.textContent = 'わかった！　つぎへ →'; okBtn.classList.add('done-mode'); }
-  else if(sc.kind === 'choice'){ okBtn.textContent = '選んでください'; okBtn.disabled = true; okBtn.style.opacity = '.55'; }
-  else if(sc.kind === 'explain' && !explainExpanded){ okBtn.textContent = '聞かずに進む →'; }
-  else if(sc.kind === 'action' || sc.praise){ okBtn.textContent = 'できた！　つぎへ →'; okBtn.classList.add('done-mode'); }
-  else if(sc.kind === 'finish'){ okBtn.textContent = '最初から読み直す'; }
-  else { okBtn.textContent = 'OK　つぎへ →'; }
-}
-
 function render(){
-  praiseMode = false; explainExpanded = false; quizStage = 0; quizFeedback = ''; quizFeedbackType = '';
-  dialogBox.classList.remove('praising');
-  document.getElementById('catFixed').classList.remove('praising');
-  document.getElementById('speakerName').textContent = 'ねこ';
-  var vis = visibleScenes();
-  if(pos >= vis.length) pos = vis.length - 1;
-  if(pos < 0) pos = 0;
-  var sc = vis[pos];
-  var elapsed = 0, totalMin = 0;
-  vis.forEach(function(s, i){
-    if(isCore(s) && !(answers.github === '' && REG_IDS.indexOf(s.id) >= 0)){
-      totalMin += (s.mins || 0);
-      if(i < pos) elapsed += (s.mins || 0);
-    }
-  });
-  var pct = totalMin > 0 ? Math.round(elapsed / totalMin * 100) : 100;
-  document.getElementById('pctNum').textContent = pct;
-  document.getElementById('barFill').style.width = pct + '%';
-  document.getElementById('barEl').setAttribute('aria-valuenow', pct);
-  var remain = vis.slice(pos).reduce(function(s, x){ return s + (isCore(x) && !(answers.github === '' && REG_IDS.indexOf(x.id) >= 0) ? (x.mins || 0) : 0); }, 0);
-  document.getElementById('remainTime').textContent = sc.kind === 'finish' ? '全部終わりました' : 'のこり' + remain + '分くらい';
-  document.querySelectorAll('.loc').forEach(function(el){
-    var p = +el.dataset.phase;
-    if(p === 3){
-      el.classList.toggle('current', sc.phase === 3);
-      el.classList.toggle('done', answers.desktop === 'yes' && sc.phase === 4);
-    } else {
-      el.classList.toggle('done', p < sc.phase);
-      el.classList.toggle('current', p === sc.phase);
-    }
-  });
-  document.getElementById('scenePlace').textContent = '場面 ' + (pos + 1) + ' ・ ' + sc.place;
-  document.getElementById('sceneMins').textContent = sc.kind === 'finish' ? 'おつかれさまでした' : (sc.mins ? 'この場面は' + sc.mins + '分くらい' : 'この場面はすぐ終わります');
-  backBtn.disabled = pos === 0;
-  document.getElementById('tapHint').style.visibility = '';
+  var vis=visibleScenes();pos=Math.max(0,Math.min(pos,vis.length-1));var sc=vis[pos],pct=Math.round(100*pos/Math.max(1,vis.length-1));
+  document.getElementById('pctNum').textContent=pct;
+  document.getElementById('barFill').style.width=pct+'%';document.getElementById('barEl').setAttribute('aria-valuenow',pct);
+  document.getElementById('remainTime').textContent=sc.kind==='finish'?'案内終了':'案内 '+(pos+1)+' / '+vis.length;
+  document.getElementById('scenePlace').textContent=sc.place;
+  document.getElementById('sceneMins').textContent=sc.phase===3?'任意':'';
+  document.getElementById('msgBox').textContent=resolve(sc.text);
+  document.querySelectorAll('.loc').forEach(function(el){var p=+el.dataset.phase;el.classList.toggle('current',p===sc.phase);el.classList.toggle('done',p<sc.phase&&(p!==3||answers.desktop==='yes'));});
+  var back=document.getElementById('backBtn');back.disabled=pos===0;
+  var ok=document.getElementById('okBtn');ok.hidden=sc.kind==='choice';ok.disabled=sc.kind==='choice';ok.textContent=sc.kind==='finish'?'最初に戻る':'次へ →';
   buildPanel(sc);
-  updateOkBtn();
-  var paws = document.getElementById('paws'); paws.innerHTML = '';
-  vis.forEach(function(s, i){
-    var d = document.createElement('button');
-    d.type = 'button'; d.className = 'paw' + (i < pos ? ' done' : '') + (i === pos ? ' now' : '') + (!isCore(s) ? ' off' : '');
-    d.innerHTML = PAW_SVG;
-    if(i !== pos) d.style.transform = 'rotate(' + (i % 2 ? 16 : -16) + 'deg)';
-    else d.style.transform = 'scale(1.3)';
-    d.title = s.place; d.setAttribute('aria-label', '場面' + (i + 1) + '：' + s.place);
-    d.addEventListener('click', function(){ pos = i; save(); render(); window.scrollTo({ top:0, behavior:'smooth' }); });
-    paws.appendChild(d);
-  });
-  startType(resolve(sc.kind === 'explain' ? sc.teaser : sc.text));
+  var paws=document.getElementById('paws');paws.innerHTML='';
+  vis.forEach(function(s,i){var b=document.createElement('button');b.type='button';b.className='paw'+(i<pos?' done':'')+(i===pos?' now':'');b.innerHTML=PAW_SVG;b.title=s.place;b.setAttribute('aria-label','案内 '+(i+1)+'：'+s.place);if(i===pos)b.setAttribute('aria-current','step');b.addEventListener('click',function(){pos=i;render();scrollTop();});paws.appendChild(b);});
   save();
 }
-
-function enterPraise(sc){
-  praiseMode = true;
-  dialogBox.classList.add('praising');
-  document.getElementById('catFixed').classList.add('praising');
-  document.getElementById('speakerName').textContent = 'ねこ';
-  document.getElementById('scenePlace').textContent = '場面 ' + (pos + 1) + ' ・ 達成！';
-  buildPanel(sc);
-  document.getElementById('tapHint').style.visibility = '';
-  startType(resolve(sc.praise));
-  updateOkBtn();
-}
-
-function next(){
-  var vis = visibleScenes();
-  if(currentScene().kind === 'finish'){ pos = 0; save(); render(); window.scrollTo({ top:0, behavior:'smooth' }); return; }
-  if(pos < vis.length - 1){ pos++; save(); render(); window.scrollTo({ top:0, behavior:'smooth' }); }
-}
-okBtn.addEventListener('click', function(){
-  if(!typed){ finishType(); return; }
-  if(praiseMode){ praiseMode = false; next(); return; }
-  var sc = currentScene();
-  if(sc.praise && sc.kind !== 'explain'){ enterPraise(sc); return; }
-  next();
-});
-backBtn.addEventListener('click', function(){
-  if(praiseMode){ render(); window.scrollTo({ top:0, behavior:'smooth' }); return; }
-  if(pos > 0){ pos--; save(); render(); window.scrollTo({ top:0, behavior:'smooth' }); }
-});
-
-var stampEl = document.getElementById('pawStamp');
-var stampBusy = false;
-function showPawStamp(done){
-  if(stampBusy) return;
-  stampBusy = true;
-  stampEl.classList.remove('show');
-  void stampEl.offsetWidth;
-  stampEl.classList.add('show');
-  var impactTimer = null;
-  if(!reduceMotion){
-    impactTimer = setTimeout(function(){
-      dialogBox.classList.remove('impact');
-      void dialogBox.offsetWidth;
-      dialogBox.classList.add('impact');
-    }, 200);
-  }
-  setTimeout(function(){
-    if(impactTimer) clearTimeout(impactTimer);
-    stampEl.classList.remove('show');
-    dialogBox.classList.remove('impact');
-    stampBusy = false;
-    if(done) done();
-  }, reduceMotion ? 650 : 1050);
-}
-
-var toast = document.getElementById('toast');
-function showToast(msg){
-  toast.textContent = msg; toast.classList.add('show');
-  setTimeout(function(){ toast.classList.remove('show'); }, 2200);
-}
-function copyText(text, btn){
-  function ok(){ btn.textContent = 'コピーしました'; btn.classList.add('copied'); showToast('指示文をコピーしました。AIに貼ってください'); setTimeout(function(){ btn.textContent = 'コピーする'; btn.classList.remove('copied'); }, 2500); }
-  function fallback(){
-    var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta); ta.select();
-    try{ document.execCommand('copy'); ok(); }catch(e){ showToast('コピーできませんでした。文面を長押しで選択してください'); }
-    document.body.removeChild(ta);
-  }
-  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(ok).catch(fallback); } else { fallback(); }
-}
-
-function resetAll(){
-  answers = { os:'', github:'', ai:'', theme:'', desktop:'' };
-  pos = 0;
-  try{ localStorage.removeItem(STORE_KEY); }catch(e){}
-  document.getElementById('resumeBox').classList.remove('show');
-  render(); showToast('進度を消しました。最初から始めます');
-  window.scrollTo({ top:0, behavior:'smooth' });
-}
-document.getElementById('resetBtn').addEventListener('click', resetAll);
-document.getElementById('resumeFresh').addEventListener('click', resetAll);
-document.getElementById('resumeGo').addEventListener('click', function(){
-  document.getElementById('resumeBox').classList.remove('show');
-  showToast('つづきの場面から始めます');
-});
-
-load();
-if(restored) document.getElementById('resumeBox').classList.add('show');
-render();
+function showToast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2000);}
+function copyText(p,b){function ok(){b.textContent='コピー済み';showToast('指示文をコピーしました');}function fail(){showToast('コピーできませんでした。指示文を選択してコピーしてください。');}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(p).then(ok).catch(fail);}else{var t=document.createElement('textarea');t.value=p;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{if(document.execCommand('copy'))ok();else fail();}catch(e){fail();}document.body.removeChild(t);}}
+function resetAll(){answers=Object.assign({},defaults);pos=0;render();scrollTop();}
+document.getElementById('okBtn').addEventListener('click',function(){if(currentScene().kind==='choice')return;if(currentScene().kind==='finish')pos=0;else pos++;render();scrollTop();});
+document.getElementById('backBtn').addEventListener('click',function(){if(pos>0){pos--;render();scrollTop();}});
+document.getElementById('resetBtn').addEventListener('click',function(){if(window.confirm('この端末に保存した案内の位置と選択を消しますか？'))resetAll();});
+load();render();
 </script>
 </body>
 </html>

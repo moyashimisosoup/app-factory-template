@@ -15,3 +15,5 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m unittest discover -s scripts -p 'test_*.py' -v
+      - name: Check beginner guide navigation and safety copy
+        run: node scripts/test_beginner_guide.cjs

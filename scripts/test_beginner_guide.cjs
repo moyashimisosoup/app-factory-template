@@ -106,3 +106,8 @@ const full={github:'yes',ai:'muse',publish:'yes',desktop:'yes',factory:'yes'};co
 fv.forEach((s,i)=>{const t=ctx.timeline(fv,i,full);assert.ok(t.pct>=lp,'backwards at '+s.id);lp=t.pct;});
 assert.equal(ctx.timeline(fv,0,full).remain,ctx.timeline(ctx.visibleScenes(route),0,route).remain);
 console.log('Optional parts excluded from the main time');
+// typing animation: text types out, panel waits, OK or tap finishes typing first
+assert.ok(/function startType\(text\)/.test(html)&&html.includes('},90);')&&html.includes('startType(resolve(sc.text))'));
+assert.ok(html.includes("hideResume();if(!typed){finishType();return;}"));
+assert.ok(html.includes("addEventListener('click',function(){if(!typed)finishType();})"));
+console.log('Typing animation checked');

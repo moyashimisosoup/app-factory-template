@@ -91,7 +91,8 @@
   .box ul,.box ol{margin:0;padding-left:19px;font-size:14px}
   .box li{margin:4px 0}
   .box p{margin:0;font-size:14.5px}
-  .small-note{margin:12px 2px 0;font-size:12px;color:var(--muted)}
+  .box.quote p{margin:0;line-height:1.8}
+.small-note{margin:12px 2px 0;font-size:12px;color:var(--muted)}
   .steps h4 span{font-weight:700;color:var(--muted);margin-left:4px}
   .steps ol{list-style:none;padding:0}
   .steps li.done button{all:unset;display:block;cursor:pointer;color:var(--muted);font-size:13.5px;padding:3px 0}
@@ -359,8 +360,13 @@ var SCENES = [
   {id:'s6-install',mins:10,phase:3,place:'Windowsで起動を試す（任意）',kind:'action',when:function(a){return a.desktop==='yes';},text:'CIが成功した自分の評価成果物を、自分のWindowsパソコンで試します。',
     doList:[at('練習用リポジトリの「Actions」','「Artifacts」で、対象のバージョン・ファイル・ハッシュを確かめましょう。'),at('Windowsパソコン','評価用EXEが未署名の場合は、警告を無理に解除しないでください。端末の規則に従いましょう。'),at('Windowsパソコン','起動と終了を試しましょう。不要になったら、アンインストールします。')],
     success:'起動できるかを確かめたらOK。できなければ保留にしてよい。',trouble:'エラーが出たら秘密情報を除いた文面、版、ファイル名をAIに伝えてください。'},
-  {id:'future-use',mins:1,phase:4,place:'今後の開発',text:'おつかれさまでした。ここまでの流れ（リポジトリを作り、AIに頼み、試して反映する）は、App Factoryなしでもくり返せます。次のアプリも、同じように自分でリポジトリを作って始めて構いません。\nアプリを2つ、3つと増やしていくときに役立つのが、App Factoryです。',
-    points:['アプリの案をAIと整理して申請文にし、自分のFactoryで受け付けて記録できる。','あなたが確認して承認したときだけ、新しいアプリのリポジトリを自分のアカウントに作れる。','AI向けのルールとひな形が入っていて、ChatGPT・Muse・Claudeなど、どのAIに頼んでも同じ進め方で開発を続けられる。','今回のような公開前のプレビューの手順と、Windowsアプリ配布の評価用キットも入っている。']},
+  {id:'future-use',mins:0.5,phase:4,place:'App Factoryの紹介',text:'おつかれさまでした。さて、ここからは、これまでの手順をもっと手軽に進めて、アプリを作りやすくするための仕組みを紹介します。',
+    note:'課金の案内ではありません。'},
+  {id:'factory-why',mins:1,phase:4,place:'アプリが増えてくると',text:'いろいろなアプリを試作するようになると、そのたびにGitHubでリポジトリを作ることになります。単純な作業ですが、GitHubを開いてログインし、初期設定をするのは、少し面倒です。\nWindowsアプリになると、さらに手順が増えます。EXEとして配布するために、AIに細かく指示を伝えても、思うような形にならないこともよくあります。'},
+  {id:'factory-what',mins:1,phase:4,place:'App Factoryとは',text:'App Factoryは、こうしたアプリ作りの手間を減らすために作ったものです。実は、ここまで使ってきたこの案内も、App Factoryという、オープンソースのアプリ作りを手伝う仕組みの一部です。\nApp Factoryを使うと、AIに「〇〇というアプリを作りたい。GitHubに新規リポジトリを作成して」と頼めば、AIが申請文を作ります。あなたが内容を確かめて承認すれば、基礎設定の入ったリポジトリを、自分のアカウントに作れるようになります。',
+    points:['AI向けのルールとひな形が入っているので、ChatGPT・Muse・Claudeなど、どのAIに頼んでも同じ進め方で続けられます。','今回のような公開前に試す手順と、Windowsアプリを配布して試すための評価用キットも入っています。']},
+  {id:'factory-author',mins:1,phase:4,place:'作者からひとこと',text:'App Factoryは、作者のmoyashimisosoupがAIと一緒に作り、無料で公開しています。無料というとかえって怪しく感じるかもしれませんが、課金や広告、個人情報の収集などは一切ありません。\nもちろん、これからのアプリ作りに、必ずしもこれを使う必要はありません。今回の流れは、App Factoryなしでもくり返せます。最初の慣れない段階を越えるのに役立つかもしれない、そんな位置付けの仕組みです。',
+    quote:['皆さんのアイデアで、魅力あふれるアプリがたくさん世に送り出されることを願っています。私も、皆さんの知見から学べればと思っています。']},
   {id:'q-factory',mins:0.5,phase:4,place:'App Factoryの導入（任意）',kind:'choice',key:'factory',text:'App Factoryを導入してみますか？ 導入の手順は、AIに1つずつ案内してもらえます。',
     choices:[{v:'skip',label:'今回はここまで'},{v:'yes',label:'導入方法を見る',desc:'自分専用のFactoryを、AIの案内で設定する'}]},
   {id:'s7-pat2',promptFirst:true,mins:20,phase:4,place:'App Factoryを導入する（任意）',kind:'action',when:function(a){return a.factory==='yes';},text:'下の指示文をAIに送ると、導入の手順を1つずつ案内してもらえます。自分用のFactoryは、配布元のひな形から必ずPrivateで作ります。画面での操作と、PAT（リポジトリを作るための鍵）の登録はあなたが行います。PATはAIには渡しません。',
@@ -408,6 +414,7 @@ function buildPanel(sc){
   var p=resolve(sc.prompt),pbox=p?'<div class="prompt-box"><div class="pb-head"><h4>AIに送る指示文</h4><button type="button" class="copy-btn">コピー</button></div><p class="prompt-text">'+esc(p)+'</p></div>':'';
   if(sc.promptFirst)html+=pbox;
   if(sc.points)html+=box('ポイント',resolve(sc.points),false);
+  if(sc.quote)html+='<div class="box quote"><h4>作者より</h4><p>'+esc(resolve(sc.quote).join(''))+'</p></div>';
   var steps=sc.doList?resolve(sc.doList):null,si=steps?Math.min(stepAt[sc.id]||0,steps.length):0,rest=!steps||si>=steps.length-1;
   if(steps)html+=stepBox(steps,si);
   if(sc.repoInput&&rest){html+='<div class="box repo-box"><label for="repoUrl">作ったリポジトリのURL</label><input id="repoUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://github.com/あなたの名前/app-practice" value="'+esc(repoUrl)+'"><small id="repoHint">貼ると、この先の指示文に自動で入ります。この端末だけに保存します。空欄のままでも進めます。</small></div>';}

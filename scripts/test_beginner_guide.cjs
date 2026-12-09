@@ -83,7 +83,7 @@ assert.ok(!html.includes('パスワードや認証コードはAIにも渡しま�
 assert.ok(ctx.SCENES.find(s=>s.id==='s3a-web').note.includes('パスワード'));
 const setup=ctx.SCENES.find(s=>s.id==='s7-pat2');
 assert.ok(setup.prompt().includes('Private')&&setup.prompt().includes('PATやパスワードは求めない')&&setup.prompt().includes('書き込めない'));
-assert.ok(ctx.SCENES.find(s=>s.id==='future-use').points.length>=3);
+{const ids=ctx.SCENES.map(s=>s.id);const i=ids.indexOf('future-use');assert.equal(JSON.stringify(ids.slice(i,i+5)),JSON.stringify(['future-use','factory-why','factory-what','factory-author','q-factory']));assert.ok(ctx.SCENES.find(s=>s.id==='factory-what').text.includes('承認すれば'));assert.ok(ctx.SCENES.find(s=>s.id==='factory-author').text.includes('必ずしもこれを使う必要はありません'));}
 assert.ok(!ctx.SCENES.find(s=>s.id==='welcome').text.includes('PAT'));
 // time-weighted progress: every scene has an estimate, default route is about 30 minutes, progress follows minutes
 assert.ok(ctx.SCENES.every(s=>typeof s.mins==='number'),'mins');
@@ -130,3 +130,6 @@ assert.ok(!html.includes('利用許可のあるWindows端末')&&!html.includes('
 console.log('Plain publish and Windows wording checked');
 for(const s of ctx.SCENES.filter(s=>s.doList)){for(const ai of ['claude','muse']){const v=typeof s.doList==='function'?s.doList({ai}):s.doList;for(const x of v)assert.ok(/(ましょう|ます|ください|ません)。$/.test(x),s.id+': '+x);}}
 console.log('Polite step endings checked');
+assert.ok(ctx.SCENES.find(s=>s.id==='factory-author').quote[0].includes('知見から学べれば'));
+assert.ok(html.includes('<h4>作者より</h4>'));
+console.log('Factory intro pages checked');

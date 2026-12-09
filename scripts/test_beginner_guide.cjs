@@ -35,7 +35,7 @@ const web=ctx.SCENES.find(s=>s.id==='s3a-web').prompt({theme:'サイコロ'});
 assert.ok(web.includes('【練習用リポジトリのURL】')&&web.includes('サイコロ')&&web.includes('mainには直接反映しない'));
 assert.ok(!web.includes('muse-practice'));
 assert.ok(ctx.SCENES.find(s=>s.id==='s7-pat2').text.includes('AIには渡しません'));
-assert.ok(ctx.SCENES.find(s=>s.id==='s1a-repo').doList.some(x=>x.endsWith('｜「Private」（非公開）を選ぶ。')));
+assert.ok(ctx.SCENES.find(s=>s.id==='s1a-repo').doList.some(x=>x.endsWith('｜「Private」（非公開）を選びましょう。')));
 assert.ok(!ctx.visibleScenes({publish:''}).some(s=>s.id==='s4b-pages'));
 assert.ok(!ctx.SCENES.some(s=>s.id==='q-visibility'));
 assert.ok(ctx.SCENES.find(s=>s.id==='s4b-pages').prompt().includes('公開設定は変更しない'));
@@ -128,3 +128,5 @@ assert.ok(html.includes('<span class="where">'));
 console.log('Step locations checked');
 assert.ok(!html.includes('利用許可のあるWindows端末')&&!html.includes('希望する人だけ'));
 console.log('Plain publish and Windows wording checked');
+for(const s of ctx.SCENES.filter(s=>s.doList)){for(const ai of ['claude','muse']){const v=typeof s.doList==='function'?s.doList({ai}):s.doList;for(const x of v)assert.ok(/(ましょう|ます|ください|ません)。$/.test(x),s.id+': '+x);}}
+console.log('Polite step endings checked');

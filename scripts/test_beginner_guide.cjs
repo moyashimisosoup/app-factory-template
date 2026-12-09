@@ -8,16 +8,16 @@ const beforeDOM = script.slice(0,script.indexOf("document.getElementById('okBtn'
 const ctx = vm.createContext({});
 vm.runInContext(beforeDOM,ctx);
 const cases=[];
-for(const github of ['yes','no','unknown'])for(const desktop of ['yes','skip'])for(const factory of ['yes','skip'])for(const visibility of ['public','private']){
-  const a={github,desktop,factory,visibility,ai:'muse',theme:'サイコロ'};
+for(const github of ['yes','no','unknown'])for(const desktop of ['yes','skip'])for(const factory of ['yes','skip'])for(const publish of ['yes','skip']){
+  const a={github,desktop,factory,publish,ai:'muse',theme:'サイコロ'};
   const scenes=ctx.visibleScenes(a);
   const ids=Array.from(scenes,s=>s.id);
   assert.equal(ids.length,new Set(ids).size);
   assert.equal(ids[0],'welcome');
   assert.equal(ids.at(-1),'finish');
   assert.equal(ids.includes('github-note'),github!=='yes');
-  assert.equal(ids.includes('s4b-pages'),visibility==='public');
-  assert.equal(ids.includes('s4b-private'),visibility==='private');
+  assert.equal(ids.includes('s4b-pages'),publish==='yes');
+  assert.ok(ids.indexOf('s3b-pr')<ids.indexOf('q-publish'));
   assert.equal(ids.includes('s5-desktop'),desktop==='yes');
   assert.equal(ids.includes('s6-install'),desktop==='yes');
   assert.equal(ids.includes('s7-pat2'),factory==='yes');
@@ -35,11 +35,15 @@ const web=ctx.SCENES.find(s=>s.id==='s3a-web').prompt({theme:'サイコロ'});
 assert.ok(web.includes('【練習用リポジトリのURL】')&&web.includes('サイコロ')&&web.includes('mainには直接反映しない'));
 assert.ok(!web.includes('muse-practice'));
 assert.ok(ctx.SCENES.find(s=>s.id==='s7-pat2').text.includes('AIには渡しません'));
-assert.ok(ctx.SCENES.find(s=>s.id==='s4b-private').text.includes('公開設定の変更は不要'));
+assert.ok(ctx.SCENES.find(s=>s.id==='s1a-repo').doList.includes('Private（非公開）を選ぶ。'));
+assert.ok(!ctx.visibleScenes({publish:''}).some(s=>s.id==='s4b-pages'));
+assert.ok(!ctx.SCENES.some(s=>s.id==='q-visibility'));
+assert.ok(ctx.SCENES.find(s=>s.id==='s4b-pages').prompt().includes('公開設定は変更しない'));
+assert.ok(ctx.SCENES.find(s=>s.id==='s4b-pages').text.includes('自分用のApp FactoryはPrivate'));
 assert.ok(ctx.SCENES.find(s=>s.id==='s5-desktop').text.includes('最初から入っているわけではありません'));
 console.log('Guide syntax and 24 branch combinations passed; scenes per route:',Math.min(...cases),'-',Math.max(...cases));
 
-for(const visibility of ['public','private']) { const ids=Array.from(ctx.visibleScenes({github:'yes',visibility,desktop:'skip',factory:'skip'}),s=>s.id); assert.ok(ids.indexOf('s3-preview')<ids.indexOf('s3b-pr')); assert.ok(ids.includes('s3-preview')); }
+for(const publish of ['yes','skip']) { const ids=Array.from(ctx.visibleScenes({github:'yes',publish,desktop:'skip',factory:'skip'}),s=>s.id); assert.ok(ids.indexOf('s3-preview')<ids.indexOf('s3b-pr')); assert.ok(ids.includes('s3-preview')); }
 assert.ok(web.includes('固定commit')&&web.includes('HTMLファイル'));
 const preview=ctx.SCENES.find(s=>s.id==='s3-preview'); assert.ok(preview.text.includes('Pagesもマージも不要')); assert.ok(preview.links.some(l=>l.url==='examples/preview.html')); assert.equal(fs.readFileSync('site/guide/examples/preview.html','utf8'),fs.readFileSync('templates/web-minimal/index.html','utf8'));
 const wf=fs.readFileSync('templates/web-minimal/.github/workflows/html-preview.yml','utf8'); assert.ok(wf.includes('contents: read')&&wf.includes('head.repo.full_name == github.repository')&&wf.includes('persist-credentials: false')&&wf.includes('sha256sum index.html')&&!wf.includes('deploy-pages')&&!wf.includes('pages: write')); console.log('Preview before merge, exact sample and optional no-deployment workflow checked');

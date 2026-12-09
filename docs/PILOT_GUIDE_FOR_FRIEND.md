@@ -3,7 +3,7 @@
 App Factory Basic v0.2.0-preview の最初の実地検証（パイロット）に参加するための案内です。
 これは正式配布ではありません。途中で詰まった点・分かりにくかった点の報告自体が検証結果になります。
 
-本編に入る前の練習は `docs/PRACTICE_STAGE.md`（Phase 0）をご覧ください。まず自分が練習用リポジトリで体験し、友達にも同じ練習をしてもらいます（内容はダミーのみ）。[公開前プレビュー標準](WEB_PREVIEW.md) に従いPrivateのままHTMLを試すのをおすすめします。公開を希望するときだけPublicを選びます。本編のアプリ作成もPrivateが既定です。
+本編に入る前の練習は `docs/PRACTICE_STAGE.md`（Phase 0）をご覧ください。まず自分が練習用リポジトリで体験し、友達にも同じ練習をしてもらいます（内容はダミーのみ）。[公開前プレビュー標準](WEB_PREVIEW.md) に従いPrivateで開始し、HTMLを試した後、公開を希望する場合だけ本人が公開範囲の変更を判断します。本編のアプリ作成もPrivateが既定です。
 
 配布元: https://github.com/moyashimisosoup/app-factory-template
 
@@ -68,7 +68,7 @@ App Factory Basic v0.2.0-preview の最初の実地検証（パイロット）�
   - Private: `"visibility":"private"`（追加設定は不要）
   - Public: `"visibility":"public"` と `"public_repo_ack":true` の両方、加えて自分の Factory に変数 `FACTORY_ALLOW_PUBLIC=true` を本人が設定しておくこと。prepare で表示された visibility と digest を確認し、create 実行でも同じ visibility を入力する。
 - Public を選ぶ前に必ず確認すること: コード・説明文・Issue の内容がそのまま公開される。秘密情報・個人情報・鍵を含めない。一度 Public で公開した履歴は、後から Private に戻してもコピーやフォークが残る可能性があるため、「公開してよいもの」だけを Public にする。
-- 練習用リポジトリを GitHub の画面から手動で作る場合は Factory を経由しないため、上記の追加設定は不要で、作成時に Private / Public をその場で選べる。公開してもよい練習内容（ダミーのみ、秘密情報なし）に限り Public を選んでよい。Private の CI 利用枠を節約したい場合に有効。
+- 練習用リポジトリは手動でPrivateに作成。動作確認後、希望時のみ [公開前プレビュー標準](WEB_PREVIEW.md) の公開手順を使う。Factory経由の新規Public作成の承認要件とは別。
 
 ## 報告してほしいこと（配布元へ）
 

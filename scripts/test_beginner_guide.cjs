@@ -73,6 +73,36 @@ vm.runInContext("repoUrl=''",ctx);
 assert.ok(ctx.SCENES.find(s=>s.id==='s2-read').text({ai:'muse'}).includes('置き換え'));
 assert.equal(ctx.SCENES.find(s=>s.id==='s3-preview').phase,2);
 assert.equal(ctx.SCENES.find(s=>s.id==='s3b-pr').phase,2);
-assert.ok(html.includes('data-phase="2">試す・公開<'));
+assert.ok(/data-phase="2">(<[^>]+>)*試す・(<[^>]+>)*公開</.test(html));
 assert.ok(html.includes('id="resumeFresh"')&&!html.includes('id="resumeGo"'));
 console.log('Optional repo URL, phase labels and resume notice checked');
+const read=ctx.SCENES.find(s=>s.id==='s2-read');
+assert.ok(read.doList({ai:'chatgpt'}).some(x=>x.includes('Only select repositories')));
+assert.ok(read.doList({ai:'muse'})[0].includes('Meta Muse AI'));
+const setup=ctx.SCENES.find(s=>s.id==='s7-pat2');
+assert.ok(setup.prompt().includes('Private')&&setup.prompt().includes('PATやパスワードは求めない')&&setup.prompt().includes('書き込めない'));
+assert.ok(ctx.SCENES.find(s=>s.id==='future-use').points.length>=3);
+assert.ok(!ctx.SCENES.find(s=>s.id==='welcome').text.includes('PAT'));
+// time-weighted progress: every scene has an estimate, default route is about 30 minutes, progress follows minutes
+assert.ok(ctx.SCENES.every(s=>typeof s.mins==='number'),'mins');
+const fresh=ctx.timeline(ctx.visibleScenes({}),0,{});
+assert.ok(fresh.remain>=25&&fresh.remain<=32,'default route '+fresh.remain);
+assert.equal(ctx.timeMins(ctx.SCENES.find(s=>s.id==='github-note'),{}),0);
+const route={github:'yes',ai:'chatgpt',publish:'skip',desktop:'skip',factory:'skip'};
+const rv=ctx.visibleScenes(route);let last=-1,lastRemain=1e9;
+rv.forEach((s,i)=>{const t=ctx.timeline(rv,i,route);assert.ok(t.pct>=last&&t.remain<=lastRemain,s.id);last=t.pct;lastRemain=t.remain;});
+const half=rv.findIndex((s,i)=>ctx.timeline(rv,i,route).pct>=50);
+assert.ok(['s3a-web','s3-preview'].includes(rv[half].id),'half at '+rv[half].id);
+assert.equal(ctx.sceneMinsLabel(ctx.SCENES.find(s=>s.id==='s5-desktop')),'任意・15分くらい');
+assert.equal(ctx.sceneMinsLabel(ctx.SCENES.find(s=>s.id==='q-ai')),'');
+// blocks follow the order of the actions
+assert.ok(ctx.SCENES.find(s=>s.id==='s4b-pages').promptFirst&&ctx.SCENES.find(s=>s.id==='s4b-pages').doList[0].includes('上の指示文'));
+assert.ok(ctx.SCENES.find(s=>s.id==='s7-pat2').promptFirst);
+const r=html.indexOf('if(sc.promptFirst)html+=pbox'),pt=html.indexOf("box('ポイント'"),dl=html.indexOf("box('手順'"),pl=html.indexOf('if(!sc.promptFirst)html+=pbox');
+assert.ok(r<pt&&pt<dl&&dl<pl);
+console.log('Time-weighted progress and block order checked');
+// optional parts do not move the main bar backwards
+const full={github:'yes',ai:'muse',publish:'yes',desktop:'yes',factory:'yes'};const fv=ctx.visibleScenes(full);let lp=-1;
+fv.forEach((s,i)=>{const t=ctx.timeline(fv,i,full);assert.ok(t.pct>=lp,'backwards at '+s.id);lp=t.pct;});
+assert.equal(ctx.timeline(fv,0,full).remain,ctx.timeline(ctx.visibleScenes(route),0,route).remain);
+console.log('Optional parts excluded from the main time');

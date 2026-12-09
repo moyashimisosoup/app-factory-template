@@ -39,7 +39,7 @@ assert.ok(ctx.SCENES.find(s=>s.id==='s1a-repo').doList.some(x=>x.endsWith('｜�
 assert.ok(!ctx.visibleScenes({publish:''}).some(s=>s.id==='s4b-pages'));
 assert.ok(!ctx.SCENES.some(s=>s.id==='q-visibility'));
 assert.ok(ctx.SCENES.find(s=>s.id==='s4b-pages').prompt().includes('公開設定は変更しない'));
-assert.ok(ctx.SCENES.find(s=>s.id==='s4b-pages').text.includes('自分用のApp FactoryはPrivate'));
+assert.ok(ctx.SCENES.find(s=>s.id==='s4b-pages').text.includes('先にAIに点検'));
 assert.ok(ctx.SCENES.find(s=>s.id==='s5-desktop').text.includes('最初から入っているわけではありません'));
 console.log('Guide syntax and 24 branch combinations passed; scenes per route:',Math.min(...cases),'-',Math.max(...cases));
 
@@ -55,8 +55,8 @@ assert.ok(publishChoice.text.includes('あなたの手元のAIに安全に代行
 assert.ok(publishChoice.trouble.includes('HTTPSやサーバー'));
 assert.ok(!publishChoice.text.includes('非公開のままで十分'));
 assert.ok(publishChoice.choices.some(c=>c.v==='skip'&&c.label==='今は公開しない'));
-assert.ok(publishScene.text.includes('公開だけでは利用・改変の許可にはなりません'));
-assert.ok(publishScene.points[0].includes('コピーは回収できない'));
+assert.ok(publishScene.points[0].includes('使ったり改造したりしてよいことにはなりません')&&publishScene.points[0].includes('ライセンス（使ってよい条件）'));
+assert.ok(publishScene.points.some(x=>x.includes('コピーは回収できない')));
 assert.ok(publishScene.prompt().includes('個人情報')&&publishScene.prompt().includes('未確認範囲')&&publishScene.prompt().includes('本人承認後'));
 assert.ok(publishScene.doList[0].includes('AIに送り'));
 console.log('Approved publication copy, optional hosting and explicit owner approval checked');
@@ -126,3 +126,5 @@ assert.ok(html.includes("var cb=content.querySelector('.copy-btn');if(p&&cb)"));
 for(const s of ctx.SCENES.filter(s=>s.doList)){const v=typeof s.doList==='function'?s.doList({ai:'claude'}):s.doList;for(const x of v)assert.ok(/^[^｜]+｜/.test(x),s.id+': '+x);}
 assert.ok(html.includes('<span class="where">'));
 console.log('Step locations checked');
+assert.ok(!html.includes('利用許可のあるWindows端末')&&!html.includes('希望する人だけ'));
+console.log('Plain publish and Windows wording checked');

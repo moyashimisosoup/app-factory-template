@@ -98,7 +98,7 @@ assert.equal(ctx.sceneMinsLabel(ctx.SCENES.find(s=>s.id==='q-ai')),'');
 // blocks follow the order of the actions
 assert.ok(ctx.SCENES.find(s=>s.id==='s4b-pages').promptFirst&&ctx.SCENES.find(s=>s.id==='s4b-pages').doList[0].includes('上の指示文'));
 assert.ok(ctx.SCENES.find(s=>s.id==='s7-pat2').promptFirst);
-const r=html.indexOf('if(sc.promptFirst)html+=pbox'),pt=html.indexOf("box('ポイント'"),dl=html.indexOf("box('手順'"),pl=html.indexOf('if(!sc.promptFirst)html+=pbox');
+const r=html.indexOf('if(sc.promptFirst)html+=pbox'),pt=html.indexOf("box('ポイント'"),dl=html.indexOf("html+=stepBox(steps,si)"),pl=html.indexOf('if(!sc.promptFirst&&rest)html+=pbox');
 assert.ok(r<pt&&pt<dl&&dl<pl);
 console.log('Time-weighted progress and block order checked');
 // optional parts do not move the main bar backwards
@@ -111,3 +111,11 @@ assert.ok(/function startType\(text\)/.test(html)&&html.includes('},90);')&&html
 assert.ok(html.includes("hideResume();if(!typed){finishType();return;}"));
 assert.ok(html.includes("addEventListener('click',function(){if(!typed)finishType();})"));
 console.log('Typing animation checked');
+
+// steps are shown one at a time; later blocks wait for the last step; success reads "...たらOK"
+assert.ok(html.includes("if(steps)html+=stepBox(steps,si)")&&html.includes("if(sc.repoInput&&rest)")&&html.includes("if(sc.success&&rest)"));
+for(const s of ctx.SCENES.filter(s=>s.success)){const v=typeof s.success==='function'?s.success({}):s.success;assert.ok(/たらOK。/.test(v),s.id);}
+assert.ok(!html.includes('<b>目安</b>'));
+assert.ok(ctx.SCENES.find(s=>s.id==='welcome').text.includes('実際に試作したアプリを公開することもできます。'));
+console.log('One-by-one steps and OK wording checked');
+assert.ok(html.includes("var cb=content.querySelector('.copy-btn');if(p&&cb)"));

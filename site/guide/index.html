@@ -43,7 +43,8 @@
   .loc.opt{background:repeating-linear-gradient(-45deg,rgba(255,255,255,.4) 0 5px,rgba(255,255,255,.18) 5px 10px);color:rgba(90,70,56,.8)}
   .loc.opt.current{background:repeating-linear-gradient(-45deg,#e8875f 0 5px,#ee9d7c 5px 10px);color:#fff}
   .loc.opt.done{background:repeating-linear-gradient(-45deg,rgba(255,255,255,.8) 0 5px,rgba(255,255,255,.6) 5px 10px);color:#5a4638}
-  @media(max-width:560px){.loc{--tip:8px;font-size:10.5px;padding:6px calc(var(--tip) + 2px) 6px calc(var(--tip) + 4px)}.loc:first-child{padding-left:9px}.loc:last-child{padding-right:9px}}
+  @media(max-width:340px){.loc{--tip:6px!important;font-size:10px!important;padding:5px 7px 5px 9px!important}.loc:first-child{padding-left:7px!important}}
+  @media(max-width:560px){.loc .long{display:none}.loc{--tip:8px;font-size:10.5px;padding:6px calc(var(--tip) + 2px) 6px calc(var(--tip) + 4px)}.loc:first-child{padding-left:9px}.loc:last-child{padding-right:9px}}
 
   .wrap{max-width:760px;margin:0 auto;padding:18px 16px 170px}
   .resume{display:none;background:var(--amber-bg);border-radius:14px;padding:14px 16px;margin-bottom:14px}
@@ -219,8 +220,8 @@
     <nav class="locbar" aria-label="現在地表示">
       <div class="loc" data-phase="0"><span>準備</span></div>
       <div class="loc" data-phase="1"><span>Webアプリを</span><wbr><span>作る</span></div>
-      <div class="loc" data-phase="2">試す・公開</div>
-      <div class="loc opt" data-phase="3"><span>(任意)</span><wbr><span>PCアプリ</span><wbr><span>にも挑戦</span></div>
+      <div class="loc" data-phase="2"><span>試す・</span><wbr><span>公開</span></div>
+      <div class="loc opt" data-phase="3"><span>(任意)</span><wbr><span>PCアプリ</span><wbr><span class="long">にも挑戦</span></div>
       <div class="loc" data-phase="4"><span>今後の</span><wbr><span>使い方</span></div>
     </nav>
   </div>

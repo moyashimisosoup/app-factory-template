@@ -73,7 +73,7 @@ vm.runInContext("repoUrl=''",ctx);
 assert.ok(ctx.SCENES.find(s=>s.id==='s2-read').text({ai:'muse'}).includes('置き換え'));
 assert.equal(ctx.SCENES.find(s=>s.id==='s3-preview').phase,2);
 assert.equal(ctx.SCENES.find(s=>s.id==='s3b-pr').phase,2);
-assert.ok(html.includes('data-phase="2">試す・公開<'));
+assert.ok(/data-phase="2">(<[^>]+>)*試す・(<[^>]+>)*公開</.test(html));
 assert.ok(html.includes('id="resumeFresh"')&&!html.includes('id="resumeGo"'));
 console.log('Optional repo URL, phase labels and resume notice checked');
 const read=ctx.SCENES.find(s=>s.id==='s2-read');

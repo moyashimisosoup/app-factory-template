@@ -60,3 +60,19 @@ assert.ok(publishScene.points[0].includes('コピーは回収できない'));
 assert.ok(publishScene.prompt().includes('個人情報')&&publishScene.prompt().includes('未確認範囲')&&publishScene.prompt().includes('本人承認後'));
 assert.ok(publishScene.doList[0].includes('AIに送り'));
 console.log('Approved publication copy, optional hosting and explicit owner approval checked');
+
+// 2026-12-09 acceptance fixes: optional repo URL fills prompts, phases match the scene, resume notice
+assert.equal(ctx.normRepo(' https://github.com/user-1/app-practice.git/ '),'https://github.com/user-1/app-practice');
+for(const bad of ['http://github.com/a/b','https://github.com/a','https://evil.example/a/b','https://github.com/a/b?x=1','https://github.com/a/b c','javascript:alert(1)'])assert.equal(ctx.normRepo(bad),'',bad);
+assert.ok(ctx.SCENES.find(s=>s.id==='s1a-repo').repoInput);
+vm.runInContext("repoUrl='https://github.com/user-1/app-practice'",ctx);
+const filled=ctx.SCENES.find(s=>s.id==='s3a-web').prompt({theme:'サイコロ'});
+assert.ok(filled.startsWith('https://github.com/user-1/app-practice ')&&!filled.includes('【練習用リポジトリのURL】'));
+assert.ok(!ctx.SCENES.find(s=>s.id==='s2-read').text({ai:'muse'}).includes('置き換え'));
+vm.runInContext("repoUrl=''",ctx);
+assert.ok(ctx.SCENES.find(s=>s.id==='s2-read').text({ai:'muse'}).includes('置き換え'));
+assert.equal(ctx.SCENES.find(s=>s.id==='s3-preview').phase,2);
+assert.equal(ctx.SCENES.find(s=>s.id==='s3b-pr').phase,2);
+assert.ok(html.includes('data-phase="2">試す・公開<'));
+assert.ok(html.includes('id="resumeFresh"')&&!html.includes('id="resumeGo"'));
+console.log('Optional repo URL, phase labels and resume notice checked');

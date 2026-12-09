@@ -380,7 +380,7 @@ function selectChoice(sc,v){answers[sc.key]=v;var i=visibleScenes().findIndex(fu
 function scrollTop(){window.scrollTo({top:0,behavior:'auto'});}
 function box(title,items,ordered){return '<div class="box"><h4>'+esc(title)+'</h4><'+(ordered?'ol':'ul')+'>'+items.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</'+(ordered?'ol':'ul')+'></div>';}
 function buildPanel(sc){
-  var panel=document.getElementById('panel');panel.innerHTML='';panel.classList.add('show');
+  var panel=document.getElementById('panel');panel.innerHTML='';panel.classList.toggle('show',typed);
   if(sc.kind==='choice'){
     var cw=document.createElement('div');cw.className='choices'+(sc.choices.length<=3?' two':'');
     sc.choices.forEach(function(ch){var b=document.createElement('button');b.type='button';b.className='choice'+(answers[sc.key]===ch.v?' picked':'');b.innerHTML=esc(ch.label)+(ch.desc?'<small>'+esc(ch.desc)+'</small>':'');b.addEventListener('click',function(){hideResume();selectChoice(sc,ch.v);});cw.appendChild(b);});panel.appendChild(cw);
@@ -398,6 +398,10 @@ function buildPanel(sc){
   if(html){var content=document.createElement('div');content.innerHTML=html;panel.appendChild(content);if(p)content.querySelector('.copy-btn').addEventListener('click',function(){copyText(p,this);});}
   var ri=document.getElementById('repoUrl');if(ri)ri.addEventListener('input',function(){var v=normRepo(ri.value),h=document.getElementById('repoHint');repoUrl=v;save();if(ri.value.trim()&&!v){h.textContent='https://github.com/名前/リポジトリ名 の形で貼ってください。';h.className='bad';}else{h.textContent=v?'この先の指示文に入りました。':'貼ると、この先の指示文に自動で入ります。この端末だけに保存します。空欄のままでも進めます。';h.className='';}});
 }
+var typeTimer=null,fullText='',typed=true;
+var reduceMotion=!!(typeof window!=='undefined'&&window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+function startType(text){var box=document.getElementById('msgBox');fullText=text;typed=false;clearInterval(typeTimer);document.getElementById('panel').classList.remove('show');if(reduceMotion){finishType();return;}var i=0;box.innerHTML='<span class="caret"></span>';typeTimer=setInterval(function(){i+=1;if(i>=fullText.length){finishType();return;}box.textContent=fullText.slice(0,i);var k=document.createElement('span');k.className='caret';box.appendChild(k);},90);}
+function finishType(){clearInterval(typeTimer);document.getElementById('msgBox').textContent=fullText;typed=true;document.getElementById('panel').classList.add('show');}
 function render(){
   var vis=visibleScenes();pos=Math.max(0,Math.min(pos,vis.length-1));var sc=vis[pos],t=timeline(vis,pos),pct=sc.kind==='finish'?100:Math.min(99,t.pct);
   document.getElementById('pctNum').textContent=pct;
@@ -405,11 +409,12 @@ function render(){
   document.getElementById('remainTime').textContent=sc.kind==='finish'?'案内終了':isOptional(sc)?'任意の作業中':'のこり'+t.remain+'分くらい';
   document.getElementById('scenePlace').textContent=sc.place;
   document.getElementById('sceneMins').textContent=sceneMinsLabel(sc);
-  document.getElementById('msgBox').textContent=resolve(sc.text);
+  typed=false;
   document.querySelectorAll('.loc').forEach(function(el){var p=+el.dataset.phase;el.classList.toggle('current',p===sc.phase);el.classList.toggle('done',p<sc.phase&&(p!==3||answers.desktop==='yes'));});
   var back=document.getElementById('backBtn');back.disabled=pos===0;
   var ok=document.getElementById('okBtn');ok.hidden=sc.kind==='choice';ok.disabled=sc.kind==='choice';ok.textContent=sc.kind==='finish'?'最初に戻る':'次へ →';
   buildPanel(sc);
+  startType(resolve(sc.text));
   var paws=document.getElementById('paws');paws.innerHTML='';
   vis.forEach(function(s,i){var b=document.createElement('button');b.type='button';b.className='paw'+(i<pos?' done':'')+(i===pos?' now':'');b.innerHTML=PAW_SVG;b.title=s.place;b.setAttribute('aria-label','案内 '+(i+1)+'：'+s.place);if(i===pos)b.setAttribute('aria-current','step');b.addEventListener('click',function(){hideResume();pos=i;render();scrollTop();});paws.appendChild(b);});
   save();
@@ -418,7 +423,8 @@ function showToast(msg){var t=document.getElementById('toast');t.textContent=msg
 function copyText(p,b){function ok(){b.textContent='コピー済み';showToast('指示文をコピーしました');}function fail(){showToast('コピーできませんでした。指示文を選択してコピーしてください。');}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(p).then(ok).catch(fail);}else{var t=document.createElement('textarea');t.value=p;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{if(document.execCommand('copy'))ok();else fail();}catch(e){fail();}document.body.removeChild(t);}}
 function resetAll(){answers=Object.assign({},defaults);repoUrl='';pos=0;hideResume();render();scrollTop();}
 function hideResume(){document.getElementById('resumeBox').classList.remove('show');}
-document.getElementById('okBtn').addEventListener('click',function(){hideResume();if(currentScene().kind==='choice')return;if(currentScene().kind==='finish')pos=0;else pos++;render();scrollTop();});
+document.getElementById('okBtn').addEventListener('click',function(){hideResume();if(!typed){finishType();return;}if(currentScene().kind==='choice')return;if(currentScene().kind==='finish')pos=0;else pos++;render();scrollTop();});
+document.getElementById('msgBox').addEventListener('click',function(){if(!typed)finishType();});
 document.getElementById('backBtn').addEventListener('click',function(){hideResume();if(pos>0){pos--;render();scrollTop();}});
 document.getElementById('resetBtn').addEventListener('click',function(){if(window.confirm('この端末に保存した案内の位置と選択を消しますか？'))resetAll();});
 document.getElementById('resumeFresh').addEventListener('click',resetAll);

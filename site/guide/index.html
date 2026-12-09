@@ -329,7 +329,7 @@ var SCENES = [
     success:function(a){return aiName(a)+'が練習用リポジトリのREADMEの中身（リポジトリ名など）を答えたらOK。';},
     trouble:function(a){return (a.ai==='muse'?'Museのアプリは、ストアでは Meta Muse AI という名前です。':'')+'GitHubの画面が出ないときや、GitHubとつなげないAIのときも大丈夫です。次の場面で、AIが出したコードを自分でGitHubに保存する方法を教えてもらえます。つなぐリポジトリをあとで変えたいときは、GitHubの「Settings」→「Applications」で変えられます。';}},
   {id:'q-theme',mins:0.5,phase:1,place:'アプリのテーマ',kind:'choice',key:'theme',text:'何を作ってみますか？',
-    choices:[{v:'おみくじ',label:'おみくじ',desc:'ボタンで運勢を表示'},{v:'サイコロ',label:'サイコロ',desc:'ランダムに目を表示'},{v:'今日の一言',label:'今日の一言'},{v:'クリックカウンター',label:'クリックカウンター'},{v:'簡単なクイズ',label:'簡単なクイズ'}]},
+    choices:[{v:'おみくじ',label:'おみくじ'},{v:'サイコロ',label:'サイコロ'},{v:'今日の一言',label:'今日の一言'},{v:'クリックカウンター',label:'クリックカウンター'},{v:'簡単なクイズ',label:'簡単なクイズ'}]},
   {id:'s3a-web',mins:6,phase:1,place:'Webアプリを作る',kind:'action',note:'パスワードやトークンをAIに渡す必要はありません。',text:function(){return repoUrl?'指示文をコピーしてAIに送ります。':'指示文の【練習用リポジトリのURL】を自分のURLに置き換え、AIに送ります。';},
     prompt:function(a){return selectedRepo()+' に「'+(a.theme||'おみくじ')+'」のWebアプリを作ってください。index.html 1枚で、ボタンを押すと結果が変わるものにしてください。個人情報・ログイン・課金・外部送信なし。作業用ブランチとPR（変更案）を作り、mainには直接反映しないでください。PRのheadの実HTMLを読み戻して、操作できる非公開プレビューまたはダウンロードできるHTMLファイルも返してください。添付できなければ固定commitのHTMLリンクとDownload raw file→ブラウザで開く手順を示してください。未承認サービスへの送信・公開はしないでください。書込みできなければ、index.htmlのコードと手動でPRを作る手順を教えてください。';},
     success:'PRのリンクと、プレビューかHTMLファイル（または保存手順）を受け取れたらOK。'},

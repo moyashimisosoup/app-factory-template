@@ -38,3 +38,8 @@ assert.ok(ctx.SCENES.find(s=>s.id==='s7-pat2').text.includes('AIには渡しま�
 assert.ok(ctx.SCENES.find(s=>s.id==='s4b-private').text.includes('公開設定の変更は不要'));
 assert.ok(ctx.SCENES.find(s=>s.id==='s5-desktop').text.includes('最初から入っているわけではありません'));
 console.log('Guide syntax and 24 branch combinations passed; scenes per route:',Math.min(...cases),'-',Math.max(...cases));
+
+for(const visibility of ['public','private']) { const ids=Array.from(ctx.visibleScenes({github:'yes',visibility,desktop:'skip',factory:'skip'}),s=>s.id); assert.ok(ids.indexOf('s3-preview')<ids.indexOf('s3b-pr')); assert.ok(ids.includes('s3-preview')); }
+assert.ok(web.includes('固定commit')&&web.includes('HTMLファイル'));
+const preview=ctx.SCENES.find(s=>s.id==='s3-preview'); assert.ok(preview.text.includes('Pagesもマージも不要')); assert.ok(preview.links.some(l=>l.url==='examples/preview.html')); assert.equal(fs.readFileSync('site/guide/examples/preview.html','utf8'),fs.readFileSync('templates/web-minimal/index.html','utf8'));
+const wf=fs.readFileSync('templates/web-minimal/.github/workflows/html-preview.yml','utf8'); assert.ok(wf.includes('contents: read')&&wf.includes('head.repo.full_name == github.repository')&&wf.includes('persist-credentials: false')&&wf.includes('sha256sum index.html')&&!wf.includes('deploy-pages')&&!wf.includes('pages: write')); console.log('Preview before merge, exact sample and optional no-deployment workflow checked');

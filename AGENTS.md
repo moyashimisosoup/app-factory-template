@@ -13,3 +13,5 @@
 - AI別の操作手順は docs/ai/START_HERE.md。Factory自身の自動更新・Session Deck同期は現版の対象外。Windowsアプリの共有配布基盤は評価用として [docs/WINDOWS_DISTRIBUTION.md](docs/WINDOWS_DISTRIBUTION.md) を参照。
 
 - Windowsアプリの初期化で同梱AF-Windowsを固定版として参照。開発対象Repoでのみ個別承認に従い導入し、既存識別子・データ・更新形式を維持する。Factory本体の制御面の権限を拡張しない。外部ツールの条件、非管理者実機・署名・正式公開は別工程。
+
+- Webアプリの変更案には [公開前プレビュー標準](docs/WEB_PREVIEW.md) を適用する。PR headの実HTMLを読み戻し、許可済みAI内の操作画面、HTML添付、または固定commitのファイルリンク＋ダウンロード手順を返す。表示できない能力は明記し、Privateを公開したり外部ビューアーに渡したりしない。本人が試してから反映を判断する。プレビューにPages・mainマージ・PATは不要。受付Factoryにプレビュー実行機構を設置しない。

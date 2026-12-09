@@ -58,3 +58,6 @@ Public作成には `FACTORY_ALLOW_PUBLIC=true` の設定、明示承認と `"vis
 
 ## Windowsデスクトップアプリの標準配布基盤（評価）
 [Windows配布の導入手順](docs/WINDOWS_DISTRIBUTION.md) と [同梱AF-Windows](kits/af-windows/README.md) を参照。新規Windowsアプリの初回Setup・更新・復旧・データ保護付き削除・配布CIを標準タスクとする。自作共有ソースは上流固定commitの限定MIT部分のみ。外部ツール・実機・署名・配布は別承認。Web/PWAは対象外。
+
+## Webアプリの公開前確認
+[プレビュー標準と簡単な開き方](docs/WEB_PREVIEW.md)。AIにはPRに加えて実物のHTMLまたは操作可能な非公開プレビューを返すよう指示します。Privateのまま、Pagesやマージなしで試せます（単一HTML）。任意のActions確認用テンプレートも同梱。

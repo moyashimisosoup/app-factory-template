@@ -1,0 +1,43 @@
+name: HTML preview file (no deployment)
+on:
+  pull_request:
+    paths: ['index.html', '.github/workflows/html-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prepare:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Copy exact single HTML without executing it
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f index.html && test ! -L index.html
+          size=$(wc -c < index.html)
+          test "$size" -gt 0 && test "$size" -le 2097152
+          out="$RUNNER_TEMP/af-html-preview"
+          mkdir "$out"
+          cp -- index.html "$out/index.html"
+          (cd "$out" && sha256sum index.html > SHA256SUMS.txt)
+          printf 'Preview of commit: %s\n' "$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          printf '\n[Open exact HTML file on GitHub (download raw file)](%s/%s/blob/%s/index.html)\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          printf '\nDownload HTML and open in your browser. HTML was not executed. No Pages deployment.\n' >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload preview file
+        id: preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: html-preview
+          path: ${{ runner.temp }}/af-html-preview/
+          retention-days: 3
+          if-no-files-found: error
+      - name: Link to preview download
+        env:
+          ARTIFACT_URL: ${{ steps.preview.outputs.artifact-url }}
+        run: printf '\n[Download HTML preview (ZIP)](%s)\n' "$ARTIFACT_URL" >> "$GITHUB_STEP_SUMMARY"

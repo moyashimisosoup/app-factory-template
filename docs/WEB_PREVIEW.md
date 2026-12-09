@@ -38,4 +38,7 @@ HTMLにCSSとJavaScriptを内包し、ログイン・外部通信・外部CDN・
 CIの成功はHTMLの動作保証ではない。本人がボタンを操作して確認する。正式公開、個別アプリの権限付与、クラウド実行・契約は別工程。
 
 ## 作ってから公開を選ぶ（任意）
+
+アプリを共有すると、ほかの人に使ってもらえ、感想や改善案も得られます。ソースコード（設計図にあたるもの）も共有し、互いの工夫を参考にして開発を発展させるのがオープンソースの魅力です。App Factoryもこの考え方で公開しています。再利用・改変を許可する場合は権利関係を確認してMITなどの適切なライセンスを選び、他人のコードを使う場合もその利用条件を守ります。Publicにするだけではオープンソースの利用許諾にはなりません。
+
 練習用アプリはPrivateで作成し、プレビュー・本人のマージ判断後に、公開リンクが必要な場合だけ別途選択する。公開しない場合は何も設定しない。公開前にリポジトリ全体（全ブランチ・履歴・Issue・PR・ログ・成果物など）の秘密・個人情報・権利を点検し、確認不能な範囲があれば公開を保留。既存履歴が公開に適さなければ、本人承認のもと公開可能な成果物だけを新しい公開用Repoに移す方法を検討する。公開選択は設定変更の承認ではなく、本人がGitHubのSettings > General > Danger Zone > Change repository visibilityで対象アプリRepoを確認して操作する。その後Settings > Pagesで公開元を選ぶ。Factory受付Repoは常にPrivate。公開済みのコピーはPrivateへ戻しても回収できない。公式手順：https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility

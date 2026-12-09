@@ -3,7 +3,7 @@
 App Factory Basic v0.2.0-preview の最初の実地検証（パイロット）に参加するための案内です。
 これは正式配布ではありません。途中で詰まった点・分かりにくかった点の報告自体が検証結果になります。
 
-本編に入る前の練習は `docs/PRACTICE_STAGE.md`（Phase 0）をご覧ください。まず自分が Public の練習用リポジトリで体験し、友達にも同じ Public 練習をしてもらいます（内容はダミーのみ。望ましくなければ本人が削除します）。Private が既定になるのは、練習ではなく本編のアプリ作成からです。
+本編に入る前の練習は `docs/PRACTICE_STAGE.md`（Phase 0）をご覧ください。まず自分が練習用リポジトリで体験し、友達にも同じ練習をしてもらいます（内容はダミーのみ）。[公開前プレビュー標準](WEB_PREVIEW.md) に従いPrivateのままHTMLを試すのをおすすめします。公開を希望するときだけPublicを選びます。本編のアプリ作成もPrivateが既定です。
 
 配布元: https://github.com/moyashimisosoup/app-factory-template
 

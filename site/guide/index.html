@@ -91,6 +91,7 @@
   .box ul,.box ol{margin:0;padding-left:19px;font-size:14px}
   .box li{margin:4px 0}
   .box p{margin:0;font-size:14.5px}
+  .small-note{margin:12px 2px 0;font-size:12px;color:var(--muted)}
   .steps h4 span{font-weight:700;color:var(--muted);margin-left:4px}
   .steps ol{list-style:none;padding:0}
   .steps li.done button{all:unset;display:block;cursor:pointer;color:var(--muted);font-size:13.5px;padding:3px 0}
@@ -305,7 +306,7 @@ function selectedRepo(){ return repoUrl || '【練習用リポジトリのURL】
 function replaceHint(){ return repoUrl ? '' : '指示文の【練習用リポジトリのURL】は自分のURLに置き換えてください。'; }
 var SCENES = [
   {id:'welcome',mins:1,phase:0,place:'はじめに',text:'AIに頼んで、小さなWebアプリを1つ作り、自分のブラウザで動かすところまで進めます。コードを書く必要はありません。実際に試作したアプリを公開することもできます。\nGitHubは、アプリのファイルと変更履歴を置く場所です。アプリを増やしていくときに便利なApp Factory（無料・オープンソース）は、最後に紹介します。練習には要りません。',
-    points:['練習には架空のデータと自作・利用許可のある素材だけを使います。','パスワードや認証コードはAIにも渡しません。']},
+    points:['練習には架空のデータと自作・利用許可のある素材だけを使います。']},
   {id:'q-github',mins:0.5,phase:0,place:'GitHubの準備',kind:'choice',key:'github',text:'GitHubにログインできていますか？',
     choices:[{v:'yes',label:'ログイン済み'},{v:'no',label:'アカウントがない／まだログインしていない'},{v:'unknown',label:'わからない',desc:'GitHubを開いて確認する'}]},
   {id:'github-note',mins:5,phase:0,place:'登録・ログイン',kind:'action',when:function(a){return a.github!=='yes';},text:'GitHubを開きます。自分のアイコンが見えれば、すでにログインしています。',
@@ -318,17 +319,17 @@ var SCENES = [
     links:[{label:'新しいリポジトリを作る',url:'https://github.com/new'}],
     doList:['Repository name に app-practice など好きな名前を入れる。','Private（非公開）を選ぶ。','Add a README file を選んで Create repository。作成したページのURLを下に貼る。'],
     repoInput:true,success:'自分の練習用リポジトリが表示されたらOK。'},
-  {id:'s2-read',mins:6,phase:1,place:'AIに読み取ってもらう',kind:'action',text:function(a){return aiName(a)+'をGitHubとつなぎ、練習用リポジトリを読んでもらいます。'+replaceHint();},
-    links:[{label:'GitHubでAIの接続先を確かめる',url:'https://github.com/settings/installations'}],
+  {id:'s2-read',mins:6,phase:1,place:'AIとGitHubをつなぐ',kind:'action',text:function(a){return aiName(a)+'があなたの練習用リポジトリを読めるように、GitHubとつなぎます。つないだら、中身を読めるか試します。'+replaceHint();},
     doList:function(a){return [
-      a.ai==='muse'?'Museの設定からGitHubを連携する（公式アプリ名は Meta Muse AI）。':aiName(a)+'の設定画面で、GitHubとの連携（コネクタ）を探してつなぐ。',
-      'GitHubの許可画面で Only select repositories を選び、練習用リポジトリだけを選ぶ。',
-      '下の指示文を'+aiName(a)+'に送る。'];},
+      a.ai==='muse'?'Museの設定を開き、GitHubとの連携を探して始める。':aiName(a)+'の設定を開き、GitHubとの連携（「コネクタ」などの名前）を探して始める。',
+      'GitHubの画面に切り替わったら、Only select repositories を選び、練習用リポジトリだけにチェックを入れて許可する。',
+      '下の指示文をコピーして'+aiName(a)+'に送る。'];},
     prompt:function(){return selectedRepo()+' を読み取って、READMEの内容を短く説明してください。変更はしないでください。接続できない場合はその旨を伝え、手動で作業する方法を案内してください。';},
-    success:'対象が自分の練習用リポジトリだと確かめられたらOK。',trouble:'GitHubとつなげないAIでも進められます。次の場面でAIにコードを出してもらい、自分でGitHubに保存します。パスワードやトークンはAIに渡さないでください。'},
+    success:function(a){return aiName(a)+'が練習用リポジトリのREADMEの中身（リポジトリ名など）を答えたらOK。';},
+    trouble:function(a){return (a.ai==='muse'?'Museのアプリは、ストアでは Meta Muse AI という名前です。':'')+'GitHubの画面が出ないときや、GitHubとつなげないAIのときも大丈夫です。次の場面で、AIが出したコードを自分でGitHubに保存する方法を教えてもらえます。つなぐリポジトリをあとで変えたいときは、GitHubの Settings → Applications で変えられます。';}},
   {id:'q-theme',mins:0.5,phase:1,place:'アプリのテーマ',kind:'choice',key:'theme',text:'何を作ってみますか？',
     choices:[{v:'おみくじ',label:'おみくじ',desc:'ボタンで運勢を表示'},{v:'サイコロ',label:'サイコロ',desc:'ランダムに目を表示'},{v:'今日の一言',label:'今日の一言'},{v:'クリックカウンター',label:'クリックカウンター'},{v:'簡単なクイズ',label:'簡単なクイズ'}]},
-  {id:'s3a-web',mins:6,phase:1,place:'Webアプリを作る',kind:'action',text:function(){return repoUrl?'指示文をコピーしてAIに送ります。':'指示文の【練習用リポジトリのURL】を自分のURLに置き換え、AIに送ります。';},
+  {id:'s3a-web',mins:6,phase:1,place:'Webアプリを作る',kind:'action',note:'パスワードやトークンをAIに渡す必要はありません。',text:function(){return repoUrl?'指示文をコピーしてAIに送ります。':'指示文の【練習用リポジトリのURL】を自分のURLに置き換え、AIに送ります。';},
     prompt:function(a){return selectedRepo()+' に「'+(a.theme||'おみくじ')+'」のWebアプリを作ってください。index.html 1枚で、ボタンを押すと結果が変わるものにしてください。個人情報・ログイン・課金・外部送信なし。作業用ブランチとPR（変更案）を作り、mainには直接反映しないでください。PRのheadの実HTMLを読み戻して、操作できる非公開プレビューまたはダウンロードできるHTMLファイルも返してください。添付できなければ固定commitのHTMLリンクとDownload raw file→ブラウザで開く手順を示してください。未承認サービスへの送信・公開はしないでください。書込みできなければ、index.htmlのコードと手動でPRを作る手順を教えてください。';},
     success:'PRのリンクと、プレビューかHTMLファイル（または保存手順）を受け取れたらOK。'},
   {id:'s3-preview',mins:4,phase:2,place:'反映する前にアプリを試す',kind:'action',text:'AIが返した操作画面で、アプリを試します。表示できないAIでも大丈夫。HTMLファイルを保存して開くだけです。Privateのまま、Pagesもマージも不要です。下のサンプルで動きを体験できます。プレビューもファイルも届かなかったときだけ、下の指示文を送ります。',
@@ -409,6 +410,7 @@ function buildPanel(sc){
   if(sc.repoInput&&rest){html+='<div class="box repo-box"><label for="repoUrl">作ったリポジトリのURL</label><input id="repoUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://github.com/あなたの名前/app-practice" value="'+esc(repoUrl)+'"><small id="repoHint">貼ると、この先の指示文に自動で入ります。この端末だけに保存します。空欄のままでも進めます。</small></div>';}
   if(!sc.promptFirst&&rest)html+=pbox;
   if(sc.success&&rest)html+='<div class="success-box"><b aria-hidden="true">✓</b><span>'+esc(resolve(sc.success))+'</span></div>';
+  if(sc.note&&rest)html+='<p class="small-note">※'+esc(resolve(sc.note))+'</p>';
   if(sc.trouble)html+='<details class="stuck"><summary>うまくいかないとき</summary><div>'+esc(resolve(sc.trouble))+'</div></details>';
   var content=null;if(html){content=document.createElement('div');content.innerHTML=html;panel.appendChild(content);var cb=content.querySelector('.copy-btn');if(p&&cb)cb.addEventListener('click',function(){copyText(p,this);});}
   content&&content.querySelectorAll('[data-step]').forEach(function(b){b.addEventListener('click',function(){stepAt[sc.id]=+b.dataset.step;buildPanel(sc);var c=document.querySelector('.steps .now')||document.querySelector('.steps');if(c&&c.scrollIntoView)c.scrollIntoView({block:'nearest',behavior:'smooth'});});});

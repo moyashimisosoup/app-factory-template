@@ -50,7 +50,13 @@ const wf=fs.readFileSync('templates/web-minimal/.github/workflows/html-preview.y
 
 const publishChoice=ctx.SCENES.find(s=>s.id==='q-publish');
 const publishScene=ctx.SCENES.find(s=>s.id==='s4b-pages');
-assert.ok(publishChoice.text.includes('互いの工夫を参考に')&&publishChoice.text.includes('オープンソース'));
+assert.ok(publishChoice.text.includes('お互いの工夫を参考に')&&publishChoice.text.includes('オープンソース'));
+assert.ok(publishChoice.text.includes('あなたの手元のAIに安全に代行させることができますので、専門的な知識がなくても大丈夫です。'));
+assert.ok(publishChoice.trouble.includes('HTTPSやサーバー'));
+assert.ok(!publishChoice.text.includes('非公開のままで十分'));
+assert.ok(publishChoice.choices.some(c=>c.v==='skip'&&c.label==='今は公開しない'));
 assert.ok(publishScene.text.includes('公開だけでは利用・改変の許可にはなりません'));
 assert.ok(publishScene.points[0].includes('コピーは回収できない'));
-assert.ok(publishScene.doList[0].includes('個人情報')&&publishScene.doList[0].includes('必要なら'));
+assert.ok(publishScene.prompt().includes('個人情報')&&publishScene.prompt().includes('未確認範囲')&&publishScene.prompt().includes('本人承認後'));
+assert.ok(publishScene.doList[0].includes('AIに送り'));
+console.log('Approved publication copy, optional hosting and explicit owner approval checked');

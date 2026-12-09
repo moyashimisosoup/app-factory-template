@@ -35,11 +35,11 @@ const web=ctx.SCENES.find(s=>s.id==='s3a-web').prompt({theme:'サイコロ'});
 assert.ok(web.includes('【練習用リポジトリのURL】')&&web.includes('サイコロ')&&web.includes('mainには直接反映しない'));
 assert.ok(!web.includes('muse-practice'));
 assert.ok(ctx.SCENES.find(s=>s.id==='s7-pat2').text.includes('AIには渡しません'));
-assert.ok(ctx.SCENES.find(s=>s.id==='s1a-repo').doList.includes('Private（非公開）を選ぶ。'));
+assert.ok(ctx.SCENES.find(s=>s.id==='s1a-repo').doList.some(x=>x.endsWith('｜「Private」（非公開）を選びましょう。')));
 assert.ok(!ctx.visibleScenes({publish:''}).some(s=>s.id==='s4b-pages'));
 assert.ok(!ctx.SCENES.some(s=>s.id==='q-visibility'));
 assert.ok(ctx.SCENES.find(s=>s.id==='s4b-pages').prompt().includes('公開設定は変更しない'));
-assert.ok(ctx.SCENES.find(s=>s.id==='s4b-pages').text.includes('自分用のApp FactoryはPrivate'));
+assert.ok(ctx.SCENES.find(s=>s.id==='s4b-pages').text.includes('先にAIに点検'));
 assert.ok(ctx.SCENES.find(s=>s.id==='s5-desktop').text.includes('最初から入っているわけではありません'));
 console.log('Guide syntax and 24 branch combinations passed; scenes per route:',Math.min(...cases),'-',Math.max(...cases));
 
@@ -55,8 +55,8 @@ assert.ok(publishChoice.text.includes('あなたの手元のAIに安全に代行
 assert.ok(publishChoice.trouble.includes('HTTPSやサーバー'));
 assert.ok(!publishChoice.text.includes('非公開のままで十分'));
 assert.ok(publishChoice.choices.some(c=>c.v==='skip'&&c.label==='今は公開しない'));
-assert.ok(publishScene.text.includes('公開だけでは利用・改変の許可にはなりません'));
-assert.ok(publishScene.points[0].includes('コピーは回収できない'));
+assert.ok(publishScene.points[0].includes('使ったり改造したりしてよいことにはなりません')&&publishScene.points[0].includes('ライセンス（使ってよい条件）'));
+assert.ok(publishScene.points.some(x=>x.includes('コピーは回収できない')));
 assert.ok(publishScene.prompt().includes('個人情報')&&publishScene.prompt().includes('未確認範囲')&&publishScene.prompt().includes('本人承認後'));
 assert.ok(publishScene.doList[0].includes('AIに送り'));
 console.log('Approved publication copy, optional hosting and explicit owner approval checked');
@@ -77,8 +77,10 @@ assert.ok(/data-phase="2">(<[^>]+>)*試す・(<[^>]+>)*公開</.test(html));
 assert.ok(html.includes('id="resumeFresh"')&&!html.includes('id="resumeGo"'));
 console.log('Optional repo URL, phase labels and resume notice checked');
 const read=ctx.SCENES.find(s=>s.id==='s2-read');
-assert.ok(read.doList({ai:'chatgpt'}).some(x=>x.includes('Only select repositories')));
-assert.ok(read.doList({ai:'muse'})[0].includes('Meta Muse AI'));
+assert.ok(read.doList({ai:'chatgpt'}).some(x=>x.includes('「Only select repositories」')));
+assert.ok(read.trouble({ai:'muse'}).includes('Meta Muse AI')&&!read.trouble({ai:'claude'}).includes('Muse'));
+assert.ok(!html.includes('パスワードや認証コードはAIにも渡しません')&&!read.trouble({}).includes('パスワード'));
+assert.ok(ctx.SCENES.find(s=>s.id==='s3a-web').note.includes('パスワード'));
 const setup=ctx.SCENES.find(s=>s.id==='s7-pat2');
 assert.ok(setup.prompt().includes('Private')&&setup.prompt().includes('PATやパスワードは求めない')&&setup.prompt().includes('書き込めない'));
 assert.ok(ctx.SCENES.find(s=>s.id==='future-use').points.length>=3);
@@ -98,7 +100,7 @@ assert.equal(ctx.sceneMinsLabel(ctx.SCENES.find(s=>s.id==='q-ai')),'');
 // blocks follow the order of the actions
 assert.ok(ctx.SCENES.find(s=>s.id==='s4b-pages').promptFirst&&ctx.SCENES.find(s=>s.id==='s4b-pages').doList[0].includes('上の指示文'));
 assert.ok(ctx.SCENES.find(s=>s.id==='s7-pat2').promptFirst);
-const r=html.indexOf('if(sc.promptFirst)html+=pbox'),pt=html.indexOf("box('ポイント'"),dl=html.indexOf("box('手順'"),pl=html.indexOf('if(!sc.promptFirst)html+=pbox');
+const r=html.indexOf('if(sc.promptFirst)html+=pbox'),pt=html.indexOf("box('ポイント'"),dl=html.indexOf("html+=stepBox(steps,si)"),pl=html.indexOf('if(!sc.promptFirst&&rest)html+=pbox');
 assert.ok(r<pt&&pt<dl&&dl<pl);
 console.log('Time-weighted progress and block order checked');
 // optional parts do not move the main bar backwards
@@ -111,3 +113,20 @@ assert.ok(/function startType\(text\)/.test(html)&&html.includes('},90);')&&html
 assert.ok(html.includes("hideResume();if(!typed){finishType();return;}"));
 assert.ok(html.includes("addEventListener('click',function(){if(!typed)finishType();})"));
 console.log('Typing animation checked');
+
+// steps are shown one at a time; later blocks wait for the last step; success reads "...たらOK"
+assert.ok(html.includes("if(steps)html+=stepBox(steps,si)")&&html.includes("if(sc.repoInput&&rest)")&&html.includes("if(sc.success&&rest)"));
+for(const s of ctx.SCENES.filter(s=>s.success)){const v=typeof s.success==='function'?s.success({}):s.success;assert.ok(/たらOK。/.test(v),s.id);}
+assert.ok(!html.includes('<b>目安</b>'));
+assert.ok(ctx.SCENES.find(s=>s.id==='welcome').text.includes('実際に試作したアプリを公開することもできます。'));
+console.log('One-by-one steps and OK wording checked');
+assert.ok(html.includes("var cb=content.querySelector('.copy-btn');if(p&&cb)"));
+
+// every step names the screen where it is done
+for(const s of ctx.SCENES.filter(s=>s.doList)){const v=typeof s.doList==='function'?s.doList({ai:'claude'}):s.doList;for(const x of v)assert.ok(/^[^｜]+｜/.test(x),s.id+': '+x);}
+assert.ok(html.includes('<span class="where">'));
+console.log('Step locations checked');
+assert.ok(!html.includes('利用許可のあるWindows端末')&&!html.includes('希望する人だけ'));
+console.log('Plain publish and Windows wording checked');
+for(const s of ctx.SCENES.filter(s=>s.doList)){for(const ai of ['claude','muse']){const v=typeof s.doList==='function'?s.doList({ai}):s.doList;for(const x of v)assert.ok(/(ましょう|ます|ください|ません)。$/.test(x),s.id+': '+x);}}
+console.log('Polite step endings checked');

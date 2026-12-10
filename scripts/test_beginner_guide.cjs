@@ -133,3 +133,6 @@ console.log('Polite step endings checked');
 assert.ok(ctx.SCENES.find(s=>s.id==='factory-author').quote[0].includes('知見から学べれば'));
 assert.ok(html.includes('<h4>作者より</h4>'));
 console.log('Factory intro pages checked');
+
+const pages=ctx.SCENES.find(s=>s.id==='s4b-pages'); assert.ok(pages.prompt().includes('GitHub Actions方式')); assert.ok(pages.doList.some(x=>x.includes('Source')&&x.includes('GitHub Actions'))); assert.ok(!pages.doList.some(x=>x.includes('Deploy from a branch')));
+const deploy=fs.readFileSync('templates/web-minimal/.github/workflows/pages.yml','utf8'); assert.ok(deploy.includes('repository.has_pages')&&deploy.includes('actions/deploy-pages@v4')&&deploy.includes('path: _site')&&!deploy.includes('enablement: true')); console.log('Approved Pages Actions default guidance passed');

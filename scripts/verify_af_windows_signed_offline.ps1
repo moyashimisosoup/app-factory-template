@@ -72,7 +72,9 @@ try {
     # from our own build receipt, never the public online trust path.
     Apply-Version $a 'bootstrap'
     Verify-Active $a
-    $tamper=Join-Path $root 'changed.zip'
+    $tamperDir=Join-Path $root 'tampered'
+    New-Item -ItemType Directory -Path $tamperDir | Out-Null
+    $tamper=Join-Path $tamperDir ([IO.Path]::GetFileName($b.Zip))
     [IO.File]::Copy($b.Zip,$tamper,$false)
     [IO.File]::AppendAllText($tamper,'changed')
     Apply-Version $b 'apply' 2 $b.Digest $tamper

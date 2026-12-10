@@ -27,3 +27,8 @@ Windows配布の仕組みは本家 [App Factory](https://github.com/moyashimisos
 
 ## 初回の標準入口（2026-12-11）
 [新規アプリの一括ビルド](https://github.com/moyashimisosoup/app-factory/blob/9c4ab8379740d6c6b461ad9acd0d28a5fc3aa973/docs/WINDOWS_NEW_APP_BUILD.md) と [正式移行条件](https://github.com/moyashimisosoup/app-factory/blob/9c4ab8379740d6c6b461ad9acd0d28a5fc3aa973/docs/WINDOWS_RELEASE_TRANSITION.md) を参照。初回からアイコン、自己署名、Setup、更新を計画する。無料のローカル評価署名を標準候補とし、有料サービスを契約しない。初回一括生成 `Build-AFWindowsLocalDistribution.ps1`、通常更新 `Build-AFWindowsLocalPayload.ps1`。自己署名の評価成果物は正式オンライン信頼検査に拒否される。実際の正のオンライン検収、実機、第三者依存物のNOTICE/SBOMとツール利用条件は別。適格OSSの無償正式署名は本人確認・サービス承認が必要。自作でも未署名fallbackや信頼設定の回避をしない。
+
+## 無料・自分用の採用検収
+同梱版の自己署名payload生成と既存のオフラインworkerを連結する評価を通常CIに追加。架空の実コンパイルA/B/C、同じローカル証明書、ビルド時に独立確認したmanifest hash、署名済み実バイト、明示導入承認で初回導入・更新・再導入・改変拒否・失敗復旧・rollback・データ維持を検査する。上流の固定76項目は一切変更しない。正式オンライン署名検査は別で、自己署名を許容する変更は行わない。
+
+実際の自分用アプリでは、管理Windowsで自作EXEと固定profileをレビューし、Build-AFWindowsLocalPayload.ps1で署名コピーと更新ZIPを生成する。オフラインで独立確認したmanifest SHA-256を保管し、既存workerの明示bootstrap/applyで評価。利用者用の本体同梱Setupは既存のinstaller/launcher/worker評価経路で別途構築・検収する。自己署名の小型オンラインSetupは正式trust gateに拒否されるため、無料の自己署名のみで一般公開用オンラインSetupが動くとは案内しない。手動installer評価のtool rights承認、端末ポリシー、非管理者実機、アプリ固有の保存終了、依存物NOTICE/SBOMは別途必要。正式署名契約・信頼ストア登録・公開は行わない。

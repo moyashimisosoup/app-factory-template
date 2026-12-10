@@ -43,7 +43,10 @@ CIの成功はHTMLの動作保証ではない。本人がボタンを操作し�
 
 アプリを共有すると、ほかの人に使ってもらえ、感想や改善案も得られます。ソースコード（設計図にあたるもの）も共有し、互いの工夫を参考にして開発を発展させるのがオープンソースの魅力です。App Factoryもこの考え方で公開しています。再利用・改変を許可する場合は権利関係を確認してMITなどの適切なライセンスを選び、他人のコードを使う場合もその利用条件を守ります。Publicにするだけではオープンソースの利用許諾にはなりません。
 
-練習用アプリはPrivateで作成し、プレビュー・本人のマージ判断後に、公開リンクが必要な場合だけ別途選択する。公開しない場合は何も設定しない。公開前にリポジトリ全体（全ブランチ・履歴・Issue・PR・ログ・成果物など）の秘密・個人情報・権利を点検し、確認不能な範囲があれば公開を保留。既存履歴が公開に適さなければ、本人承認のもと公開可能な成果物だけを新しい公開用Repoに移す方法を検討する。公開選択は設定変更の承認ではなく、本人がGitHubのSettings > General > Danger Zone > Change repository visibilityで対象アプリRepoを確認して操作する。その後Settings > Pagesで公開元を選ぶ。Factory受付Repoは常にPrivate。公開済みのコピーはPrivateへ戻しても回収できない。公式手順：https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility
+練習用アプリはPrivateで作成し、プレビュー・本人のマージ判断後に、公開リンクが必要な場合だけ別途選択する。公開しない場合は何も設定しない。公開前にリポジトリ全体（全ブランチ・履歴・Issue・PR・ログ・成果物など）の秘密・個人情報・権利を点検し、確認不能な範囲があれば公開を保留。既存履歴が公開に適さなければ、本人承認のもと公開可能な成果物だけを新しい公開用Repoに移す方法を検討する。公開選択は設定変更の承認ではなく、本人がGitHubのSettings > General > Danger Zone > Change repository visibilityで対象アプリRepoを確認して操作する。その後Settings > Pages > Build and deployment の Source は GitHub Actions を標準とする。Factory受付Repoは常にPrivate。公開済みのコピーはPrivateへ戻しても回収できない。公式手順：https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility
 
 ### 公開・配置・ライセンスの区別
 単一HTMLで動くアプリはローカルでも利用できる。HTTPS、PWA、複数ファイルやサーバー・同期等が必要な場合には、自分だけで利用するときもWeb配置や別の実行環境が便利または必要になる。Web上に配置すること、ソースコードをPublicにすること、オープンソースライセンスで利用・改変・再配布を認めることは別の判断である。GitHub Pagesは静的ホスティングでありバックエンドの代用ではない。練習では無料のPublic Pagesを任意で案内し、非公開ソースや認証付き利用が必要な場合は承認済みの別方式を検討する。AIは能力・権限の範囲で点検、ライセンス候補の説明、承認されたファイル作成・設定準備を代行できる。実行不能な操作は手動手順にし、未確認範囲を明記する。利用者向け説明は公開・共有の価値を先に伝え、重複確認は避ける。公開範囲・ライセンスの最終判断、Factory制御面および可視性変更の本人操作は維持する。
+
+## 公開承認後の標準：GitHub Actions
+単一HTMLの新規アプリは [Pages workflow](../templates/web-minimal/.github/workflows/pages.yml) を対象アプリRepoに追加する（承認後のみ）。公開用の index.html だけを _site に置く。複数ファイル・ビルド系は公開対象を別途レビューしてから追加。既定ブランチへ取り込み、Source=GitHub Actionsを設定・読戻しし、初回はActionsからDeploy approved siteを手動実行する。以降の既定ブランチへのpushが自動デプロイ対象。実際の設定変更は承認済み権限がある場合のみAIが支援し、できない場合は本人操作。Factory制御面には追加しない。作成用PATの権限追加は不要。公開・CI・URL確認は別々に記録。既存branch方式は無断で移行しない。

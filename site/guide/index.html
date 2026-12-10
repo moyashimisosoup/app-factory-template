@@ -355,7 +355,7 @@ var SCENES = [
     choices:[{v:'skip',label:'Webアプリで十分。次へ'},{v:'yes',label:'Windowsパソコンで試す',desc:'Windowsパソコンが必要'}]},
   {id:'s5-desktop',mins:15,phase:3,place:'Windowsアプリを作る（任意）',kind:'action',when:function(a){return a.desktop==='yes';},text:'Webと同じテーマで、Windows版を作る練習です。AF-Windowsは評価用の共通配布基盤です。練習用リポジトリに最初から入っているわけではありません。',
     links:[{label:'Windows共通基盤の案内',url:ROOT+'/blob/main/docs/WINDOWS_DISTRIBUTION.md'}],
-    prompt:function(a){return selectedRepo()+' に「'+(a.theme||'おみくじ')+'」のWindows版を別フォルダで試作してください。App Factory Basicの公開AF-Windows評価キットを参照し、必要な部品とライセンスを確認してください。ブランチ＋PR、合成データのみ、既存Web版は維持。CIで評価用EXEを作る候補まで進めてください。本家最新版には小型Setup・自動署名・更新の評価機構があります。現同梱版と利用可能な権利範囲を確認し、対応済みなら自分用のローカル署名も初回ビルドに含める計画にしてください。正式署名・外部ツールの利用条件・正式公開は別確認とし、未対応なら旧評価キットを使用します。';},
+    prompt:function(a){return selectedRepo()+' に「'+(a.theme||'おみくじ')+'」のWindows版を別フォルダで試作してください。App Factory Basicの公開AF-Windows評価キットを参照し、必要な部品とライセンスを確認してください。ブランチ＋PR、合成データのみ、既存Web版は維持。CIで評価用EXEを作る候補まで進めてください。同梱の小型Setup・自動署名・更新の評価機構を使い、初回ビルドから自分用の無料ローカル署名を計画してください。証明書を自分のWindows環境で作成・選択し、秘密鍵は送信しないでください。自己署名は一般配布用の正式署名とは異なります。外部ツールの利用条件・正式署名・正式公開は別確認とし、有料契約は本人の別承認なしに行わないでください。';},
     success:'変更案とCIの評価成果物を確かめられたらOK。'},
   {id:'s6-install',mins:10,phase:3,place:'Windowsで起動を試す（任意）',kind:'action',when:function(a){return a.desktop==='yes';},text:'CIが成功した自分の評価成果物を、自分のWindowsパソコンで試します。',
     doList:[at('練習用リポジトリの「Actions」','「Artifacts」で、対象のバージョン・ファイル・ハッシュを確かめましょう。'),at('Windowsパソコン','評価用EXEが未署名の場合は、警告を無理に解除しないでください。端末の規則に従いましょう。'),at('Windowsパソコン','起動と終了を試しましょう。不要になったら、アンインストールします。')],

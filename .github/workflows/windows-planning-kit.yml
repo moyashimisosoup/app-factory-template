@@ -45,3 +45,16 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./scripts/verify_windows_manifest_fixture.ps1
+
+      - name: Local evaluation signing fixture (no trust enrollment)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: ./scripts/test_af_local_signing.ps1
+      - name: Local build signing fixture
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: ./scripts/test_af_local_build_signing.ps1
+      - name: Local signed payload and detached CMS rejection
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: ./scripts/verify_windows_local_payload_fixture.ps1

@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'kits/af-windows/**'
+      - 'scripts/verify_af_windows_signed_offline.ps1'
       - '.github/workflows/windows-planning-kit.yml'
       - '.github/workflows/windows-installer-evaluation.yml'
       - 'docs/WINDOWS_DISTRIBUTION.md'
@@ -10,6 +11,7 @@ on:
     branches: [main]
     paths:
       - 'kits/af-windows/**'
+      - 'scripts/verify_af_windows_signed_offline.ps1'
       - '.github/workflows/windows-planning-kit.yml'
       - '.github/workflows/windows-installer-evaluation.yml'
       - 'docs/WINDOWS_DISTRIBUTION.md'
@@ -58,3 +60,8 @@ jobs:
         if: runner.os == 'Windows'
         shell: powershell
         run: ./scripts/verify_windows_local_payload_fixture.ps1
+
+      - name: Signed offline adoption lifecycle using the bundled kit
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: ../../scripts/verify_af_windows_signed_offline.ps1

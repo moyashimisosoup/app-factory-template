@@ -136,3 +136,5 @@ console.log('Factory intro pages checked');
 
 const pages=ctx.SCENES.find(s=>s.id==='s4b-pages'); assert.ok(pages.prompt().includes('GitHub Actions方式')); assert.ok(pages.doList.some(x=>x.includes('Source')&&x.includes('GitHub Actions'))); assert.ok(!pages.doList.some(x=>x.includes('Deploy from a branch')));
 const deploy=fs.readFileSync('templates/web-minimal/.github/workflows/pages.yml','utf8'); assert.ok(deploy.includes('repository.has_pages')&&deploy.includes('actions/deploy-pages@v4')&&deploy.includes('path: _site')&&!deploy.includes('enablement: true')); console.log('Approved Pages Actions default guidance passed');
+
+const desktop=ctx.SCENES.find(s=>s.id==='s5-desktop'); assert.ok(desktop.prompt({theme:'fixture'}).includes('無料ローカル署名')&&desktop.prompt({theme:'fixture'}).includes('秘密鍵は送信しない')); console.log('Local evaluation signing guidance passed');

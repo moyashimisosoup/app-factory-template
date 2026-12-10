@@ -40,3 +40,7 @@ jobs:
           "AF_FROZEN_WORKER=$out/dist/af-update-worker.exe" >> $env:GITHUB_ENV
       - name: Evaluate installed launcher and worker lifecycle
         run: python scripts/verify_windows_installed_worker.py
+
+      - name: Evaluate full signed local initial distribution (six files, no upload)
+        shell: powershell
+        run: ./scripts/verify_windows_complete_recipe_fixture.ps1

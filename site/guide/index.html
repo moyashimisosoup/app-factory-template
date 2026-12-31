@@ -363,7 +363,7 @@ const hasPR=a=>a.result==='pr'||manual(a)&&a.save==='yes';
 const SCENES=[
  choice('home',0,'コース選択','route','',[['learn','案内を受けながらアプリを作る'],['direct','App Factoryを直接確認する']]),
  choice('device',0,'使う端末','device','どんなふうに進める？',[['pc','パソコンで作る','案内・AI・GitHubを別々のタブで開きます。'],['both','スマホを見ながらパソコンで作る','案内はスマホ、GitHubの操作やファイルの確認はPCで。'],['phone','スマホで始める','HTMLを開けないときやWindows版を試すときはPCへ。']]),
- {id:'welcome',phase:0,mins:1,place:'はじめに',text:a=>(a.device==='both'?'同じAIの会話を両方で開けると、スマホで頼んでPCで受け取れるよ。ケーブルは不要です。':a.device==='phone'?'このページを残して、AIとGitHubは別のタブで開こう。':'この案内を残して、別のタブで作業しよう。')+'\nGitHubはファイルと変更履歴を保管する場所です。App Factoryの導入は後から選べます。',points:['架空のデータと利用許可のある素材で練習します。画面を共有するときはメールアドレスや確認コードなどを隠してください。']},
+ {id:'welcome',phase:0,mins:1,place:'はじめに',text:a=>(a.device==='both'?'同じAIの会話を両方で開けると、スマホで頼んでPCで受け取れるよ。ケーブルは不要です。':a.device==='phone'?'このページを残して、AIとGitHubは別のタブで開こう。':'この案内を残して、別のタブで作業しよう。')+'\nGitHubはファイルと変更履歴を保管する場所です。実際に試作したアプリを公開することもできます。App Factoryの導入は後から選べます。',points:['架空のデータと利用許可のある素材で練習します。画面を共有するときはメールアドレスや確認コードなどを隠してください。']},
   {id:'q-github',mins:0.5,phase:0,place:'GitHubの準備',kind:'choice',key:'github',text:'GitHubにログインできていますか？',
     choices:[{v:'yes',label:'ログイン済み'},{v:'no',label:'アカウントがない／まだログインしていない'},{v:'unknown',label:'わからない',desc:'GitHubを開いて確認する'}]},
   {id:'github-note',mins:5,phase:0,place:'登録・ログイン',kind:'action',when:function(a){return a.github!=='yes';},text:'GitHubを開きます。自分のアイコンが見えれば、すでにログインしています。',
@@ -381,7 +381,7 @@ const SCENES=[
     doList:function(a){return [
       at(aiName(a)+'の設定画面',a.ai==='muse'?'Museの設定を開いて、GitHubとの連携を探し、始めましょう。':aiName(a)+'の設定を開いて、GitHubとの連携（「コネクタ」などの名前）を探し、始めましょう。'),
       at('GitHubの許可画面','GitHubの画面に切り替わったら、「Only select repositories」を選びます。選べなければ許可せず手動で進めます。練習用リポジトリだけにチェックを入れて、許可しましょう。'),
-      at(aiName(a)+'の画面','下の指示文をコピーして、'+aiName(a)+'に送りましょう。')];},
+      at(aiName(a)+'の画面','この画面の依頼文をコピーして、'+aiName(a)+'に送りましょう。')];},
     prompt:function(){return selectedRepo()+' を読み取って、READMEの内容を短く説明してください。変更はしないでください。接続できない場合はその旨を伝え、手動で作業する方法を案内してください。';},
     success:function(a){return aiName(a)+'が練習用リポジトリのREADMEの中身（リポジトリ名など）を答えたらOK。';},
     trouble:function(a){return (a.ai==='muse'?'Museのアプリは、ストアでは Meta Muse AI という名前です。':'')+'GitHubの画面が出ないときや、GitHubとつなげないAIのときも大丈夫です。次の場面で、AIが出したコードを自分でGitHubに保存する方法を教えてもらえます。つなぐリポジトリをあとで変えたいときは、GitHubの「Settings」→「Applications」で変えられます。';}},
@@ -393,7 +393,7 @@ const SCENES=[
  note:'パスワードやトークンは渡さないでください。'},
  choice('result',1,'AIの返事','result','何が届いたかな？ 変更案のリンクもあるときは、一番上を選んでね。',[['pr','GitHubの変更案（PR）のリンク'],['html','HTMLファイル'],['code','コードだけ・プレビューだけ']]),
  {id:'code',phase:2,mins:2,place:'コードをファイルにする',when:a=>a.result==='code',text:'ファイルを受け取れるか、もう一度AIに聞いてみよう。',prompt:'今のアプリをindex.html 1枚にまとめて添付してください。添付できなければコード全文をください。公開はしないでください。',points:['PCでコードを保存する場合は、コード部分だけをメモ帳に貼り付けます。','「名前を付けて保存」で種類を「すべてのファイル」、文字コードをUTF-8、名前を index.html にします。.txt が末尾に付いていないか確認します。','スマホではAIの非公開プレビューで試すか、同じ会話をPCで開きます。']},
- {id:'s3-preview',phase:2,mins:4,place:'アプリを試す',text:a=>manual(a)?'受け取ったアプリを試そう。見本は練習用で、あなたの作品とは別です。':'変更を取り込む前に、AIが作ったアプリを試そう。プレビューがなければ下の指示文を使えます。',
+ {id:'s3-preview',phase:2,mins:4,place:'アプリを試す',text:a=>manual(a)?'受け取ったアプリを試そう。見本は練習用で、あなたの作品とは別です。':'Pagesもマージも不要です。変更を取り込む前に、AIが作ったアプリを試そう。プレビューがなければ下の指示文を使えます。',
     links:[{label:'サンプルを開いて試す（公開教材）',url:'examples/preview.html'},{label:'プレビューの詳しい手順',url:ROOT+'/blob/main/docs/WEB_PREVIEW.md'}],
     prompt:function(){return 'このPRのheadの index.html を、そのまま操作可能な非公開プレビューかHTML添付で返してください。できない場合は固定commitのファイルリンクと保存方法を教えてください。公開・マージはしないでください。';},
  doList:a=>[at('AIの返事',manual(a)?'非公開プレビューか、手元に保存した index.html をPCのブラウザで開きましょう。':'非公開プレビューを開きます。なければAIが示す変更案のファイルから「Download raw file」で保存し、PCのブラウザで開きます。'),at('あなたのアプリ','ボタンを押して結果を確認。直したときは新しい版でもう一度試しましょう。')],
@@ -403,16 +403,17 @@ const SCENES=[
   {id:'s3b-pr',when:hasPR,mins:3,phase:2,place:'変更を確認して反映',kind:'action',text:'プレビューを試した後、PR（変更案）を開いて内容を確認し、よければ自分で反映します。',
     doList:[at('練習用リポジトリのページ','「Pull requests」から、対象のPRを開きましょう。リンクはAIに聞いてもかまいません。'),at('PRのページ','「Files changed」で、変わるファイルを見ましょう。読んでも分からなければ、AIに「このPRで何が変わるか、やさしく説明して」と頼みます。'),at('PRのページ','問題がなければ、「Merge pull request」→「Confirm merge」を押しましょう。')],
     success:'「Merged」と表示されたらOK。',trouble:'競合やエラーがあれば、秘密情報を除いたエラー文をAIに渡します。マージできない場合は無理に進めません。'},
- choice('q-publish',2,'公開前の確認','publish','URLで友達と共有できます。ライセンスを付ければ、ほかの人がコードを活用できます。\n今回の方法では、コードや過去の変更、PR、実行ログも公開されます。名前・メール・秘密・素材の権利を確認してね。',[['ask','AIと相談して確認する','おすすめ。まだ公開しません。'],['yes','内容を確認したので公開手順へ','対象は練習用だけ。公開操作は自分で行います。'],['skip','今は公開しない','非公開のまま次へ進みます。']],hasPR),
+ {...choice('q-publish',2,'公開前の確認','publish','URLで友達と共有できます。オープンソースとして共有すると、お互いの工夫を参考にできます。\n今回の方法では、コードや過去の変更、PR、実行ログも公開されます。名前・メール・秘密・素材の権利を確認してね。',[['ask','AIと相談して確認する','おすすめ。まだ公開しません。'],['yes','内容を確認したので公開手順へ','対象は練習用だけ。公開操作は自分で行います。'],['skip','今は公開しない','非公開のまま次へ進みます。']],hasPR),trouble:'HTTPSやサーバーが必要なアプリもあります。コードを非公開に保つ方法もAIに相談できます。'},
  {id:'review',phase:2,mins:2,place:'AIと公開前の点検',when:a=>a.publish==='ask',text:'AIの回答で、未確認のところも見てね。心配なら非公開のままで大丈夫。'+replaceHint(),prompt:()=>selectedRepo()+' の公開前点検だけをお願いします。全ブランチ・履歴・Issue・PR・添付・Actionsログ・成果物を含め、個人情報、秘密、素材の権利、ライセンス候補、未確認範囲と修正方法を説明してください。読めない場合は本人が確認する手順を案内してください。秘密の値は表示しないでください。変更・公開・権限追加はしないでください。',next:'公開するかもう一度選ぶ'},
- {id:'s4b-pages',phase:2,mins:8,when:publish,place:'公開リンクを作る（任意）',text:'練習用リポジトリの所有者と名前を再確認してください。Factoryは非公開のままです。'+replaceHint(),
- prompt:()=>selectedRepo()+' について、公開範囲とライセンスの本人確認後、'+ROOT+'/blob/main/templates/web-minimal/.github/workflows/pages.yml を参照して index.html だけを公開する変更案を準備してください。未確認事項があれば止まり、書込めなければ本人の手順を示してください。公開設定変更・マージ・公開実行はしないでください。',
+ {id:'s4b-pages',phase:2,mins:8,when:publish,place:'公開リンクを作る（任意）',text:()=> '練習用リポジトリの所有者と名前を再確認してください。Factoryは非公開のままです。心配なら戻って先にAIに点検を依頼できます。'+replaceHint(),
+ prompt:()=>selectedRepo()+' について、個人情報、履歴、権利、未確認範囲を再確認し、公開範囲とライセンスの本人承認後、GitHub Actions方式で、'+ROOT+'/blob/main/templates/web-minimal/.github/workflows/pages.yml を参照して index.html だけを公開する変更案を準備してください。未確認事項があれば止まり、書込めなければ本人の手順を示してください。公開設定は変更しないでください。マージ・公開実行も禁止です。',
     links:[{label:'GitHub公式：公開範囲の変更',url:'https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility'}],
+    points:['公開しただけでは、ほかの人がコードを使ったり改造したりしてよいことにはなりません。そうしてほしいときは、ライセンス（使ってよい条件）を付けます。付けるかどうかは、AIに相談して決められます。','公開されたコードや履歴のコピーは回収できないため、公開してよいものだけを共有しましょう。'],
  doList:[at('練習用のSettings','公開して困るものがあれば戻ります。問題がなければ General → Danger Zone → Change repository visibility → Make this repository public。ここで履歴も公開されます。'),at('AIとGitHub','この画面の依頼文で公開用の設定ファイルを準備し、内容を確認して変更案を取り込みます。'),at('Settings → Pages','Build and deployment の Source を GitHub Actions に設定します。'),at('Actions','Deploy approved site → Run workflow で既定のブランチを選んで実行します。成功後に Settings → Pages の公開URLを開き、操作を試してください。')],
  trouble:'失敗やスキップは公開完了ではありません。設定と実行結果を確認し、秘密を除いたエラー文をAIに相談しましょう。'},
  {id:'published',phase:2,mins:0,place:'公開したアプリを試す（任意）',when:publish,text:'公開URLで動いたら、スマホでも試してみよう！'},
  choice('q-desktop',2,'次のコース','desktop','Webアプリの次はどうする？',[['yes','Windows版にも挑戦する','起動の確認にはWindows PCが必要です。'],['skip','App Factoryの紹介へ'],['stop','今日はここまで']]),
- {id:'s5-desktop',phase:3,mins:15,place:'Windows版を依頼する',when:desktop,text:'同じテーマで、アイコンから起動できるWindows版を作ります。準備や待ち時間は環境によって変わります。'+replaceHint(),
+ {id:'s5-desktop',phase:3,mins:15,place:'Windows版を依頼する',when:desktop,text:'練習用にWindowsキットが最初から入っているわけではありません。同じテーマで、アイコンから起動できるWindows版を作ります。準備や待ち時間は環境によって変わります。'+replaceHint(),
     links:[{label:'Windows共通基盤の案内',url:ROOT+'/blob/main/docs/WINDOWS_DISTRIBUTION.md'}],
     prompt:function(a){return selectedRepo()+' に「'+(a.theme||'おみくじ')+'」のWindows版を別フォルダで試作してください。App Factory Basic（'+ROOT+'/blob/main/docs/WINDOWS_DISTRIBUTION.md）の公開AF-Windows評価キットを参照し、必要な部品とライセンスを確認してください。ブランチ＋PR、合成データのみ、既存Web版は維持。評価用EXEを作るための変更案と、許可された範囲でのビルド結果のリンクをください。成果物がなければ理由と次の操作を説明してください。同梱の小型Setup・自動署名・更新の評価機構を使い、初回ビルドから自分用の無料ローカル署名を計画してください。証明書の作成と選択は本人が自分のWindowsで行います。秘密鍵は送信しないでください。自己署名は一般配布用の正式署名とは異なります。外部ツールの利用条件・正式署名・正式公開は別確認とし、有料契約は本人の別承認なしに行わないでください。';},
  note:'AIに変更案と、GitHubでアプリを作る自動作業（ビルド）の結果のリンクをもらいましょう。'},
@@ -430,12 +431,12 @@ const SCENES=[
  {id:'reference',phase:4,mins:0,place:'App Factory Basic',text:'',next:'導入方法・部分利用を見る'},
  choice('q-factory',4,'利用方法の選択','factory','試用版です。調査だけで終了することもできます。',[['yes','自分専用のFactoryを準備する'],['parts','必要な機能だけ使う'],['skip','今回はここまで']]),
  {id:'parts',phase:4,mins:1,place:'部分利用',when:a=>a.factory==='parts',text:'必要な資料と利用条件を確認し、既存の環境と重複しない部分を選びます。資料を読むだけなら作成用の鍵は不要です。',links:['AGENTS.md','docs/WEB_PREVIEW.md','docs/WINDOWS_DISTRIBUTION.md','LICENSE'].map((p,i)=>({label:['開発ルール','Web公開','Windows配布','ライセンス'][i],url:ROOT+'/blob/main/'+p}))},
- {id:'s7-pat2',phase:4,mins:20,place:'初期設定（任意）',when:check,text:'個人アカウント用の試用版です。別アカウントでの自動作成は検証中です。AIには手順だけを依頼し、操作は本人が行います。',
+ {id:'s7-pat2',phase:4,mins:20,place:'初期設定（任意）',when:check,text:'個人アカウント用の試用版です。別アカウントでの自動作成は検証中です。鍵はAIには渡しません。AIには手順だけを依頼し、操作は本人が行います。',
     prompt:function(){return 'App Factory Basic（'+ROOT+'）のREADMEと docs/ai/START_HERE.md を読み、私のGitHubアカウントに自分用のApp Factoryを導入する手順を、1つずつ案内してください。始める前に、配布元に危険な処理や不審な外部送信がないかを点検して短く報告してください。Factoryは必ずPrivateにします。リポジトリの作成、PATの作成とSecretへの登録、変数の設定は私が自分で行うので、開く画面と押す場所、秘密ではない入力値を示してください。PATやパスワードは求めないでください。あなたのGitHub連携が私のFactoryに書き込めない状態になっているかも、一緒に確かめてください。';},
     links:[{label:'正式な初期設定手順（README）',url:ROOT},{label:'AIの権限分離・導入ガイド',url:ROOT+'/blob/main/docs/ai/START_HERE.md'}],
  doList:[at('配布元','READMEを開き Use this template から自分の個人アカウントに Private で複製します。配布元には設定を加えません。'),at('自分のFactory','READMEに沿ってIssues・Actionsと factory-approved ラベルを準備します。offline readiness と setup check（check_creator はOFF）を実行します。スキップは合格に含めません。'),at('AIの接続範囲','すべての連携でFactoryへの書き込みを禁止できるか確認します。分離できなければ鍵を作らず手動運用にします。')]},
  choice('isolate',4,'権限分離','isolation','本人だけがFactoryを変更でき、設定確認も成功しましたか？',[['no','手動で運用する・ここで保留'],['yes','確認済み。自動作成の設定へ']],check),
- {id:'creator',phase:4,place:'作成者の確認（任意）',mins:3,when:a=>check(a)&&a.isolation==='yes',text:'作成用の鍵（PAT）は本人が管理します。AI・チャット・スクリーンショットには渡さないでください。',links:[{label:'READMEの初期設定を確認',url:ROOT}],doList:[at('本人のGitHub設定','READMEの手順3〜4に従い、期限付きの最小権限の鍵を自分のFactoryのActions Secretにだけ登録します。'),at('自分のFactoryのActions','setup checkで check_creator をONにして新規実行します。成功しても本人確認までで、作成権限の実証はまだです。'),at('自分のFactoryのSettings','確認に成功し権限分離を維持できる場合だけ、READMEの手順5の変数2つを本人が設定します。公開作成は無効のままです。')]},
+ {id:'creator',phase:4,place:'作成者の確認（任意）',mins:3,when:a=>check(a)&&a.isolation==='yes',text:'作成用の鍵（PAT）は本人が管理します。AI・チャット・スクリーンショットには渡さないでください。',links:[{label:'READMEの初期設定を確認',url:ROOT}],doList:[at('本人のGitHub設定','READMEの手順3〜4に従い、期限付きの最小権限の鍵を自分のFactoryのActions Secretにだけ登録します。'),at('自分のFactoryのActions','setup checkで check_creator をONにして新規実行します。成功しても本人確認までで、作成権限はまだ確認できていません。'),at('自分のFactoryのSettings','確認に成功し権限分離を維持できる場合だけ、READMEの手順5の変数2つを本人が設定します。公開作成は無効のままにします。')]},
   {id:'s8-first',mins:5,phase:4,place:'次のアプリを考える（任意）',when:function(a){return check(a)&&a.isolation==='yes';},text:'Factoryの準備ができてから、新しいアプリの申請を進めます。AIは申請文を下書きし、本人がFactoryへ投稿・承認・実行します。',
     prompt:function(){return '新しいアプリのアイデアを整理し、App Factoryの申請文を下書きしてください。Privateを既定にし、Factoryには書き込まず、本人が投稿・承認する手順を案内してください。PATや認証情報は求めないでください。';},
     points:['作成は2回に分けて実行する。1回目（prepare）で作る内容を確かめ、2回目（create）で実際に作る。','作成後はcreateの成功、リポジトリの実在と公開範囲、結果コメントを確認します。スキップは成功に含めません。']},
@@ -464,6 +465,10 @@ function visibleScenes(a=answers){
   return !s.when||s.when(a);
  });
 }
+function isOptional(s){return s.phase===3||s.id==='review'||s.id==='parts'||s.id==='isolate'||/（任意）/.test(s.place)}
+function timeMins(s,a){a=a||answers;if(isOptional(s))return 0;if(s.id==='github-note'&&!a.github)return 0;return s.mins||0;}
+function timeline(vis,pos,a){var total=0,done=0;vis.forEach(function(s,i){var m=timeMins(s,a);total+=m;if(i<pos)done+=m;});return {total:total,pct:total?Math.round(100*done/total):0,remain:Math.max(1,Math.round(total-done))};}
+function sceneMinsLabel(s){var opt=isOptional(s);if(s.mins>=1)return (opt?'任意・':'')+Math.round(s.mins)+'分くらい';return opt?'任意':'';}
 function save(){
  try{localStorage.setItem(STORE_KEY,JSON.stringify({version:3,sceneId:here,answers,stepAt,seen:[...seen],repo:repoUrl}))}
  catch(e){$('storageNote').hidden=false}
@@ -585,10 +590,12 @@ function panelHTML(s){
  if(s.id==='reference')return reference();
  let html='';
  const items=steps(s),i=stepAt[s.id]||0;
+ if(s.id==='s4b-pages')html+='<p>公開後に他の人が保存したコピーは回収できません。</p>';
  if(s.id==='s4b-pages'&&!repoUrl)html+='<div class="box">対象は自分の練習用リポジトリだけです。URLを確認できなければ戻ってください。</div>';
  if(s.id==='s4b-pages'&&repoUrl)html+='<p class="resource">公開対象の確認<br>'+external(repoUrl,repoUrl)+'</p>';
  if(s.links)html+='<div class="guide-links">'+s.links.map(l=>external(l.url,l.label)).join('')+'</div>';
- if(s.points)html+=box('ポイント',resolve(s.points),false);
+ if(s.id==='s4b-pages')html+=fold('公開とライセンスの違い',box('ポイント',s.points,false));
+ else if(s.points)html+=box('ポイント',resolve(s.points),false);
  if(s.quote)html+='<div class="box quote"><h4>作者より</h4><p>'+esc(s.quote.join(''))+'</p></div>';
  if(s.choices)html+='<div class="choices">'+s.choices.map(c=>'<button class="choice'+(answers[s.key]===c.v?' picked':'')+'" data-choice="'+c.v+'">'+esc(c.label)+(c.desc?'<small>'+esc(c.desc)+'</small>':'')+'</button>').join('')+'</div>';
  if(s.id==='s3b-pr')html+='<p class="resource">🐾 アプリが動いたら試作は一区切り。変更を取り込む前に、もう一度内容を確認しましょう。</p>';
@@ -638,12 +645,12 @@ function render(instant=false){
  const simple=here==='home'||here==='reference',items=steps(s),i=stepAt[here]||0;
  document.body.classList.toggle('simple',simple);
  document.body.classList.toggle('home',here==='home');
- const pct=Math.round(100*idx/Math.max(1,list.length-1));
+ const pct=s.kind==='finish'?100:answers.route==='direct'?Math.round(100*idx/Math.max(1,list.length-1)):Math.min(99,timeline(list,idx,answers).pct);
  $('pctNum').textContent=pct;
  $('barFill').style.width=pct+'%';$('barEl').setAttribute('aria-valuenow',pct);
  $('remainTime').textContent=s.kind==='finish'?'案内終了':answers.device==='both'?'スマホで案内・PCで操作':answers.route==='direct'?'導入の検討':'試作の目安 約30分';
  $('scenePlace').textContent=s.place;
- $('sceneMins').textContent=s.mins>=1?'目安 '+s.mins+'分':'';
+ $('sceneMins').textContent=sceneMinsLabel(s);
  document.querySelectorAll('.loc').forEach(el=>{
   const phase=Number(el.dataset.phase);
   el.hidden=answers.route==='direct'&&phase!==4;
@@ -696,6 +703,7 @@ async function copy(key,b){
   field.value=value;field.focus();field.select();showToast('選択した内容をコピーしてください');
  }
 }
+// Bind browser events
 $('panel').addEventListener('input',e=>{
  const el=e.target;
  if(el.id==='repoUrl'){

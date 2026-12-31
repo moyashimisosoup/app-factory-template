@@ -67,9 +67,9 @@ class Tests(unittest.TestCase):
         with patch.object(f,'api',side_effect=[(200,e['issue']),(200,{'login':'alice'}),(200,[]),(200,{})]) as a:
             with self.assertRaisesRegex(f.FactoryError,'already exists'): self.invoke(e)
             self.assertEqual(a.call_count,4)
-    def simulate(self,public=False,fail_at=None):
+    def simulate(self,public=False,fail_at=None,initial=0):
         e=event('bob');e['issue']['body']=body(visibility='public',public_repo_ack=True) if public else body()
-        obj={'id':123,'full_name':'bob/sample-app','private':not public}; comments=[]; posts=[]; count=0
+        obj={'id':123,'full_name':'bob/sample-app','private':not public}; comments=[{'user':{'login':'bob'},'body':'memo'}]*initial; posts=[]; count=0
         def api(token,method,path,payload=None):
             nonlocal count
             count+=1
@@ -89,9 +89,16 @@ class Tests(unittest.TestCase):
             if fail_at:
                 with self.assertRaises(f.FactoryError): self.invoke(e,allow_public=public)
             else: self.assertEqual(self.invoke(e,allow_public=public),'public' if public else 'private')
-        self.assertEqual(len(posts),0 if fail_at in ('lock','withdraw','factory-public') else 1)
+        if initial >= 98:
+            self.assertEqual(len(comments), initial)
+        self.assertEqual(len(posts),0 if fail_at in ('lock','withdraw','factory-public','capacity') else 1)
         if posts: self.assertIs(posts[0]['private'],not public)
         if not fail_at: self.assertIn(f.RESULT,comments[-1]['body'])
+    def test_comment_capacity(self):
+        for n in (97,98,99,100):
+            with self.subTest(count=n):
+                self.simulate(initial=n,fail_at='capacity' if n>=98 else None)
+
     def test_public_disabled_before_api(self):
         e=event();e['issue']['body']=body(visibility='public',public_repo_ack=True)
         with patch.object(f,'api') as a:

@@ -94,7 +94,7 @@ def api(token, method, path, payload=None):
 
 def verify_live(token, path, snapshot, owner):
     status, live = api(token,'GET',path)
-    require(status == 200 and isinstance(live,dict) and all(live.get(k) == snapshot.get(k) for k in ('id','number','title','body')) and live.get('user',{}).get('login') == owner and live.get('state') == 'open' and 'pull_request' not in live and any(x.get('name') == LABEL for x in live.get('labels',[])), 'Issue changed or approval withdrawn.')
+    require(status == 200 and isinstance(live,dict) and all(live.get(k) == snapshot.get(k) for k in ('id','number','title','body')) and live.get('user',{}).get('login') == owner and live.get('state') == 'open' and 'pull_request' not in live and any(x.get('name') == LABEL for x in live.get('labels',[])), 'Issue changed or approval withdrawn. 未送信。申請内容と承認を再確認してください。')
 
 def create_from_snapshot(repository, owner, n, snapshot, issue_token, creator_token, *, allow_public=False):
     data = validate_issue(snapshot,owner,n)
@@ -109,7 +109,7 @@ def create_from_snapshot(repository, owner, n, snapshot, issue_token, creator_to
     lock = LOCK+digest+' -->'
     cp = p+'/comments?per_page=100'
     status, comments = api(issue_token,'GET',cp)
-    require(status == 200 and isinstance(comments,list) and len(comments)<100, 'Cannot safely inspect prior approvals.')
+    require(status == 200 and isinstance(comments,list) and len(comments)<98, '未送信。承認・結果の記録枠が不足しているか、コメントを確認できません。履歴と作成先を確認してください。')
     # A previous attempt, even if unsuccessful, blocks automatic replay. Manual verification is required.
     require(not any(isinstance(c,dict) and c.get('user',{}).get('login') == 'github-actions[bot]' and any(marker in (c.get('body') or '') for marker in (LOCK, RESULT)) for c in comments), 'Prior approval attempt exists; inspect manually. No automatic replay.')
     dest = f"/repos/{owner}/{data['repo_name']}"
@@ -118,7 +118,7 @@ def create_from_snapshot(repository, owner, n, snapshot, issue_token, creator_to
     status, _ = api(issue_token,'POST',p+'/comments',{'body':lock+'\nApproval frozen. Do not retry without manual inspection.'})
     require(status == 201, 'Approval record not saved.')
     status, comments = api(issue_token,'GET',cp)
-    require(status == 200 and isinstance(comments,list) and len(comments)<100 and [c.get('body','').split('\n')[0] for c in comments if c.get('user',{}).get('login')=='github-actions[bot]' and LOCK in (c.get('body') or '')] == [lock], 'Approval record readback failed.')
+    require(status == 200 and isinstance(comments,list) and len(comments)<100 and [c.get('body','').split('\n')[0] for c in comments if c.get('user',{}).get('login')=='github-actions[bot]' and LOCK in (c.get('body') or '')] == [lock], '未送信。承認記録を確認できません。再実行せず履歴を確認してください。')
     verify_live(issue_token,p,snapshot,owner)
     status, live_factory = api(issue_token, 'GET', f'/repos/{repository}')
     require(status == 200, 'Factory metadata unavailable.')
@@ -126,16 +126,22 @@ def create_from_snapshot(repository, owner, n, snapshot, issue_token, creator_to
     # Check approval once more after the factory readback, as close to POST as possible.
     verify_live(issue_token,p,snapshot,owner)
     private = data['visibility']=='private'
-    status, created = api(creator_token,'POST','/user/repos',{'name':data['repo_name'],'description':data['description'],'private':private,'auto_init':True,'has_issues':True,'has_wiki':False,'has_projects':False})
-    def matches(obj):
-        return isinstance(obj,dict) and obj.get('full_name','').lower()==f"{owner}/{data['repo_name']}".lower() and obj.get('private') is private and type(obj.get('id')) is int
-    require(status == 201 and matches(created), 'Creation response not confirmed; inspect manually.')
-    status, confirmed = api(creator_token,'GET',dest)
-    require(status == 200 and matches(confirmed) and confirmed['id']==created['id'], 'Destination readback not confirmed; inspect manually.')
-    status, _ = api(issue_token,'POST',p+'/comments',{'body':RESULT+digest+' -->\nRepository created and read back. Visibility: '+data['visibility']+'. Initialize separately.'})
-    require(status == 201, 'Creation confirmed but result record failed; inspect manually.')
-    status, comments = api(issue_token,'GET',cp)
-    require(status == 200 and isinstance(comments,list) and len(comments)<100 and any(c.get('user',{}).get('login')=='github-actions[bot]' and (c.get('body') or '').split('\n')[0] == RESULT+digest+' -->' for c in comments), 'Creation confirmed but result readback failed; inspect manually.')
+    try:
+        status, created = api(creator_token,'POST','/user/repos',{'name':data['repo_name'],'description':data['description'],'private':private,'auto_init':True,'has_issues':True,'has_wiki':False,'has_projects':False})
+        def matches(obj):
+            return isinstance(obj,dict) and obj.get('full_name','').lower()==f"{owner}/{data['repo_name']}".lower() and obj.get('private') is private and type(obj.get('id')) is int
+        require(status == 201 and matches(created), 'Creation response not confirmed; inspect manually.')
+        status, confirmed = api(creator_token,'GET',dest)
+        require(status == 200 and matches(confirmed) and confirmed['id']==created['id'], 'Destination readback not confirmed; inspect manually.')
+    except (FactoryError, AttributeError, TypeError, KeyError) as exc:
+        raise FactoryError('成否不明。再実行せず、所有者と公開範囲を確認してください。 ' + (str(exc) if isinstance(exc,FactoryError) else '')) from None
+    try:
+        status, _ = api(issue_token,'POST',p+'/comments',{'body':RESULT+digest+' -->\nRepository ID: '+str(confirmed['id'])+'\nRepository created and read back. Visibility: '+data['visibility']+'. Initialize separately.'})
+        require(status == 201, 'Creation confirmed but result record failed; inspect manually.')
+        status, comments = api(issue_token,'GET',cp)
+        require(status == 200 and isinstance(comments,list) and len(comments)<100 and any(c.get('user',{}).get('login')=='github-actions[bot]' and (c.get('body') or '').split('\n')[0] == RESULT+digest+' -->' for c in comments), 'Creation confirmed but result readback failed; inspect manually.')
+    except (FactoryError, AttributeError, TypeError, KeyError) as exc:
+        raise FactoryError('作成済み。記録を確認できません。再作成せず、本人の非公開台帳に記録してください。 ' + (str(exc) if isinstance(exc,FactoryError) else '')) from None
     return data['visibility']
 
 def dispatch(event, repository, actor, issue_token, creator_token=None, *, enabled=False, isolated=False, allow_public=False):

@@ -6,7 +6,7 @@
 
 ## どこまで設定しますか？
 
-- **まず試します。** [初期ファイルの準備画面](starter.html)をGitHubで開き、右上の「Download raw file」で保存します。パソコンのブラウザで開くと、通信せずに使えます。Webを選び、index.html を保存して開くと起動画面を試せます。目的の機能は次にAIと作ります。
+- **まず試します。** [初期ファイルの準備画面](https://moyashimisosoup.github.io/app-factory-template/guide/starter.html)で名前と目的を入力し、起動画面の見本を確認します。GitHubへの登録は不要です。目的の機能は次にAIと作ります。オフラインで使う場合は[HTMLファイル](starter.html)をGitHubの「Download raw file」で保存し、ブラウザで開きます。
 - **続けて開発します。** 本人が非公開リポジトリを用意し、AIには開発対象だけを許可します。AI-START.txt を確認してAIに渡します。README.md、AGENTS.md、ROADMAP.md は必要なものだけを選び、既存ファイルと差分を確認してから取り込みます。
 - **作成を自動化します。** 繰り返し作成する場合は [Basicの設定](https://github.com/moyashimisosoup/app-factory-template#readme)を確認します。本人専用のPrivate Factoryを使用します。AIからFactoryを隔離できなければ手動で続けます。配布元の設定は変更しません。
 

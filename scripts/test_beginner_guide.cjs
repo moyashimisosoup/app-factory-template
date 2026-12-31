@@ -149,3 +149,6 @@ const deploy=fs.readFileSync('templates/web-minimal/.github/workflows/pages.yml'
 
 const desktop=ctx.SCENES.find(s=>s.id==='s5-desktop'); assert.ok(desktop.prompt({theme:'fixture'}).includes('無料ローカル署名')&&desktop.prompt({theme:'fixture'}).includes('秘密鍵は送信しない')); console.log('Local evaluation signing guidance passed');
 require('./guide_routes.cjs');
+
+assert.ok(ctx.home().includes('href="./starter.html"'));
+assert.ok(ctx.reference().includes('href="./starter.html"'));

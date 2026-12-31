@@ -7,6 +7,8 @@ source = (Path(__file__).resolve().parents[1] / 'docs/starter.html').read_text(e
 probe = """
 <script>
 window.onerror=message=>parent.postMessage(String(message),'*');
+const mark=document.querySelector('main small img');
+if(!mark || !mark.src.startsWith('data:image/svg+xml,')) throw Error('Missing offline icon');
 let selected;
 HTMLAnchorElement.prototype.click=function(){selected=this.download;};
 el('make').click();
@@ -32,7 +34,7 @@ for(const kind of ['web','win']){
   if(kind==='win' && !pack['main.py'].includes('root.mainloop()')) throw Error('Python');
   if(document.documentElement.scrollWidth>window.innerWidth) throw Error('Overflow');
 }
-parent.postMessage('passed-'+window.innerWidth,'*');
+mark.decode().then(()=>parent.postMessage('passed-'+window.innerWidth,'*'));
 </script>
 """
 with tempfile.TemporaryDirectory() as tmp:

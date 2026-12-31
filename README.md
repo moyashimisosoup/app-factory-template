@@ -1,4 +1,4 @@
-# App Factory Basic
+# <img src="site/guide/icons/app-factory.svg" width="36" height="36" alt=""> App Factory Basic
 AIとつくる、自分だけのアプリ工房。 / v0.2.0-preview
 
 **MITライセンスの公開開発プレビュー（正式配布前）。オフラインCI検証済み。別アカウントでのTemplate複製・PAT・実Repo生成は未検証。**
@@ -65,3 +65,9 @@ Public作成には `FACTORY_ALLOW_PUBLIC=true` の設定、明示承認と `"vis
 
 ## Webアプリの公開前確認
 [プレビュー標準と簡単な開き方](docs/WEB_PREVIEW.md)。AIにはPRに加えて実物のHTMLまたは操作可能な非公開プレビューを返すよう指示します。Privateのまま、Pagesやマージなしで試せます（単一HTML）。任意のActions確認用テンプレートも同梱。
+
+## App Factory のアイコン
+
+[SVG原版](site/guide/icons/app-factory.svg) · [Windows用ICO](site/guide/icons/app-factory.ico) · [アイコン一式をダウンロード](https://moyashimisosoup.github.io/app-factory-template/guide/icons/AppFactory-Icons.zip)
+
+32 × 32 の枠に一辺12、角の半径3の正方形を並べています。間隔は2で、右上の一つだけを4上げています。Windows用の16px版では輪郭を画素境界に合わせています。このマークはApp Factory自身のもので、利用者が作るアプリには付けません。

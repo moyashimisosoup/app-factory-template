@@ -152,3 +152,17 @@ require('./guide_routes.cjs');
 
 assert.ok(ctx.home().includes('href="./starter.html"'));
 assert.ok(ctx.reference().includes('href="./starter.html"'));
+
+for(const file of ['app-factory.svg','favicon.svg','app-factory.ico','apple-touch-icon.png']){
+  assert.ok(html.includes('./icons/'+file));
+  assert.ok(fs.statSync('site/guide/icons/'+file).size>0);
+}
+const ico=fs.readFileSync('site/guide/icons/app-factory.ico');
+assert.equal(ico.readUInt16LE(2),1);
+assert.equal(ico.readUInt16LE(4),9);
+[16,20,24,32,40,48,64,128,256].forEach((size,i)=>{
+  const pos=6+i*16, offset=ico.readUInt32LE(pos+12);
+  assert.equal(ico[pos]||256,size);
+  assert.equal(ico.readUInt32BE(offset+16),size);
+  assert.equal(ico.readUInt32BE(offset+20),size);
+});

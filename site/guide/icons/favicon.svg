@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <title>App Factory</title>
+  <style>@media(prefers-color-scheme:dark){g{fill:#E1F8F1}}</style>
+  <g fill="#10594E">
+    <rect x="3" y="5" width="12" height="12" rx="3"/>
+    <rect x="17" y="1" width="12" height="12" rx="3" fill="#40BA96"/>
+    <rect x="3" y="19" width="12" height="12" rx="3"/>
+    <rect x="17" y="19" width="12" height="12" rx="3"/>
+  </g>
+</svg>

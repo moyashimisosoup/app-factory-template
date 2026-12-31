@@ -10,18 +10,24 @@ small{letter-spacing:.1em;color:#256457;font-weight:bold}section{background:whit
 input,select,textarea{display:block;width:100%;font:inherit;color:inherit;background:white;border:1px solid #77958c;border-radius:8px;padding:10px;margin:4px 0 16px}
 textarea{font:15px/1.6 monospace;min-height:14em}button{font:inherit;min-height:46px;background:#126154;color:white;border:0;border-radius:9px;padding:10px 18px;margin:4px 6px 4px 0;cursor:pointer}
 button.secondary{background:#e4f2ec;color:#164d44}summary{cursor:pointer}p{margin:8px 0}output{display:block}
+#sample{padding:20px;border-radius:12px;background:#f4f9f6;color:#20463e;overflow-wrap:anywhere;border:1px solid #ceddd6}
+#sample strong{display:block;font-size:1.45rem}#sample p{margin:0}#sample small{letter-spacing:0}
+:focus-visible{outline:3px solid #146956;outline-offset:3px}
 </style>
 <main><small>APP FACTORY</small>
 <h1>最初のファイルを準備します</h1>
-<p>入力内容はこの画面の中だけで使います。GitHubへの登録や公開は行いません。</p>
+<p>入力内容はこの画面の中だけで使います。個人情報やパスワードは入力しないでください。GitHubへの登録や公開は行いません。</p>
 <section>
-<label>アプリの名前<input id="name" placeholder="例　読書メモ" maxlength="60"></label>
+<label>アプリの名前<input id="name" autocomplete="off" placeholder="例　読書メモ" maxlength="60"></label>
 <label>どこで使いますか？<select id="kind"><option value="web">ブラウザで使います</option><option value="win">Windowsで使います</option></select></label>
-<label>最初にできるようにしたいこと<input id="goal" maxlength="180" placeholder="例　本の題名と感想を記録したいです。"></label>
-<button id="make">ファイル案を作る</button><output id="status" role="status"></output>
+<label>最初にできるようにしたいこと<input id="goal" autocomplete="off" maxlength="180" placeholder="例　本の題名と感想を記録したいです。"></label>
+<button id="make">起動画面と依頼文を作る</button><output id="status" role="status"></output>
 </section>
 <section id="result" hidden>
-<h2>内容を確認して保存してください</h2>
+<h2 tabindex="-1" id="sampleTitle">起動画面の見本です</h2>
+<div id="sample"><small>試作中です。</small><strong id="sampleName"></strong><p id="sampleGoal"></p></div>
+<p>ここで作ったのは起動画面です。実際に使える機能は、このあとAIと一緒に作ります。</p>
+<h2>必要なファイルを選んで保存します</h2>
 <p id="help"></p>
 <label>確認するファイル<select id="files"></select></label>
 <textarea aria-label="ファイルの内容" id="preview" readonly spellcheck="false"></textarea>
@@ -40,7 +46,7 @@ function show(){
   el('notice').textContent='';
 }
 for(const id of ['name','kind','goal']) el(id).oninput=()=>{
-  el('result').hidden=true;el('status').textContent='';pack={};
+  el('result').hidden=true;el('preview').value='';el('status').textContent='';pack={};
 };
 el('make').onclick=()=>{
   const name=el('name').value.trim(), goal=el('goal').value.trim(), web=el('kind').value==='web';
@@ -56,8 +62,11 @@ el('make').onclick=()=>{
   if(web) pack['index.html']='<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escapeHTML(name)+'</title><style>body{max-width:40rem;margin:8vh auto;padding:1rem;font:18px/1.7 system-ui;overflow-wrap:anywhere;color:#20463e;background:#f4f9f6}</style><main><p>試作中です。</p><h1>'+escapeHTML(name)+'</h1><p>'+escapeHTML(goal)+'</p></main></html>';
   else pack['main.py']='import tkinter as tk\n\nroot = tk.Tk()\nroot.title('+JSON.stringify(name)+')\ntk.Label(root, text="試作中です。", padx=32, pady=16).pack()\ntk.Label(root, text='+JSON.stringify(goal)+', wraplength=320, padx=32, pady=20).pack()\nroot.mainloop()\n';
   el('files').replaceChildren(...Object.keys(pack).map(key=>new Option(key,key)));
+  el('sampleName').textContent=name;
+  el('sampleGoal').textContent=goal;
+  el('sampleTitle').textContent=web?'Web版の起動画面のイメージです':'Windows版の起動画面のイメージです';
   show();el('help').textContent='AIには AI-START.txt を渡してください。起動画面だけを試す場合は、'+(web?'index.html を保存して開きます。':'main.py を保存します。'+plan);
-  el('result').hidden=false;el('status').textContent='5件の案ができました。まだ保存していません。';el('files').focus();
+  el('result').hidden=false;el('status').textContent='5つのファイルを用意しました。まだ保存していません。';el('sampleTitle').focus();
 };
 el('files').onchange=show;
 el('save').onclick=()=>{

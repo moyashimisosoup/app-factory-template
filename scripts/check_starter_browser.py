@@ -19,6 +19,8 @@ for(const kind of ['web','win']){
   if(!el('result').hidden) throw Error('Stale files');
   el('make').click();
   if(el('files').options.length!==5 || el('result').hidden) throw Error('Missing files');
+  if(el('sampleName').textContent!=='見本 <b>' || el('sampleName').children.length ||
+     el('sampleGoal').textContent!==el('goal').value) throw Error('Incorrect sample');
   for(const opt of el('files').options){
     el('files').value=opt.value;
     el('files').dispatchEvent(new Event('change'));

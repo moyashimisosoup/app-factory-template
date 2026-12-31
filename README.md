@@ -7,7 +7,7 @@ GitHub Issueでアプリの採用を記録し、本人が確認・承認してAc
 
 **重要:** [権限分離の手順](docs/ai/START_HERE.md)を先に確認。FactoryへのAI書込みを禁止し、分離できない場合は自動作成を有効にしない。
 
-[始め方とAIに渡す文章](docs/QUICKSTART.md) · [初期ファイルを準備する（HTMLを保存して開きます）](docs/starter.html) · [改修設計と検収条件](docs/FACTORY_REVISION.md)
+[始め方とAIに渡す文章](docs/QUICKSTART.md) · [初期ファイルをブラウザで準備する](https://moyashimisosoup.github.io/app-factory-template/guide/starter.html) · [改修設計と検収条件](docs/FACTORY_REVISION.md)
 
 自動作成の設定は任意です。まずWebアプリを試す場合は、上の「始め方」から進めます。
 
